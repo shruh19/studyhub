@@ -1,5 +1,54 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { usePageSEO } from '../../hooks/usePageSEO'
+
+const RSS2JSON = 'https://api.rss2json.com/v1/api.json?rss_url='
+
+const OFFICIAL_SOURCES = {
+  kas: {
+    name: 'KPSC — Karnataka PSC',
+    siteUrl: 'https://kpsc.kar.nic.in/',
+    notifUrl: 'https://kpsc.kar.nic.in/new_web/notifications.aspx',
+    rssUrl: 'https://news.google.com/rss/search?q=KPSC+Karnataka+notification+recruitment&hl=en-IN&gl=IN&ceid=IN:en',
+    color: '#6366f1',
+    icon: '🏛️',
+  },
+  ias: {
+    name: 'UPSC — Union PSC',
+    siteUrl: 'https://upsc.gov.in/',
+    notifUrl: 'https://upsc.gov.in/whatsnew',
+    rssUrl: 'https://news.google.com/rss/search?q=UPSC+Civil+Services+notification+official&hl=en-IN&gl=IN&ceid=IN:en',
+    color: '#0ea5e9',
+    icon: '🇮🇳',
+  },
+}
+
+function useOfficialUpdates(exam) {
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    setLoading(true)
+    setError(null)
+    setItems([])
+    const src = OFFICIAL_SOURCES[exam]
+    fetch(`${RSS2JSON}${encodeURIComponent(src.rssUrl)}&count=12`)
+      .then(r => r.json())
+      .then(data => {
+        if (data.status !== 'ok') throw new Error(data.message || 'Feed error')
+        setItems((data.items || []).map(it => ({
+          title: it.title,
+          link: it.link,
+          pubDate: it.pubDate,
+          source: it.author || it.source?.name || '',
+        })))
+      })
+      .catch(e => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [exam])
+
+  return { items, loading, error }
+}
 
 const ELIGIBILITY = {
   kas: {
@@ -247,6 +296,86 @@ const KAS_TIMELINE = [
   },
 ]
 
+function UpdatesView({ exam }) {
+  const { items, loading, error } = useOfficialUpdates(exam)
+  const src = OFFICIAL_SOURCES[exam]
+
+  function fmtDate(str) {
+    if (!str) return ''
+    try { return new Date(str).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) }
+    catch { return str }
+  }
+
+  return (
+    <div>
+      {/* Official site quick links */}
+      <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', marginBottom: '1.5rem' }}>
+        <a href={src.siteUrl} target="_blank" rel="noopener noreferrer"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: `${src.color}10`, border: `1px solid ${src.color}40`, borderRadius: '8px', color: src.color, fontWeight: 600, fontSize: '0.83rem', textDecoration: 'none' }}>
+          {src.icon} {src.name} — Official Site ↗
+        </a>
+        <a href={src.notifUrl} target="_blank" rel="noopener noreferrer"
+          style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: '8px', color: '#475569', fontWeight: 600, fontSize: '0.83rem', textDecoration: 'none' }}>
+          🔔 View All Official Notifications ↗
+        </a>
+      </div>
+
+      {/* Feed */}
+      <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+        <div style={{ padding: '0.85rem 1.1rem', borderBottom: '1px solid #f1f5f9', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Latest Updates &amp; Notifications</span>
+          <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: '#94a3b8' }}>via Google News</span>
+        </div>
+
+        {loading && (
+          <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.875rem' }}>
+            Loading updates...
+          </div>
+        )}
+
+        {error && (
+          <div style={{ padding: '1.5rem 1.25rem' }}>
+            <p style={{ color: '#dc2626', fontSize: '0.83rem', marginBottom: '0.5rem' }}>Could not load feed. Check the official site directly:</p>
+            <a href={src.notifUrl} target="_blank" rel="noopener noreferrer" style={{ color: src.color, fontSize: '0.83rem', fontWeight: 600 }}>
+              {src.notifUrl} ↗
+            </a>
+          </div>
+        )}
+
+        {!loading && !error && items.length === 0 && (
+          <div style={{ padding: '1.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.875rem' }}>No recent updates found.</div>
+        )}
+
+        {!loading && items.map((item, i) => (
+          <a
+            key={i}
+            href={item.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ display: 'block', padding: '0.85rem 1.1rem', borderBottom: i < items.length - 1 ? '1px solid #f8fafc' : 'none', textDecoration: 'none', transition: 'background 0.1s' }}
+            onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem' }}>
+              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: src.color, flexShrink: 0, marginTop: '5px' }} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <p style={{ fontSize: '0.84rem', fontWeight: 600, color: '#1e293b', margin: 0, lineHeight: 1.5, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>
+                  {item.title}
+                </p>
+                <div style={{ display: 'flex', gap: '0.75rem', marginTop: '0.3rem', fontSize: '0.72rem', color: '#94a3b8' }}>
+                  {item.source && <span>{item.source}</span>}
+                  {item.pubDate && <span>{fmtDate(item.pubDate)}</span>}
+                </div>
+              </div>
+              <span style={{ fontSize: '0.75rem', color: src.color, flexShrink: 0 }}>↗</span>
+            </div>
+          </a>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export default function PreparationHome() {
   usePageSEO({
     title: 'KAS & IAS Preparation Guide — Eligibility & Timeline',
@@ -294,6 +423,7 @@ export default function PreparationHome() {
         {[
           { id: 'eligibility', label: '📋 Eligibility & Criteria' },
           { id: 'timeline', label: '🗓️ Preparation Timeline' },
+          { id: 'updates', label: '🔔 Official Updates' },
         ].map(v => (
           <button
             key={v.id}
@@ -426,6 +556,9 @@ export default function PreparationHome() {
           </div>
         </div>
       )}
+
+      {/* ── UPDATES VIEW ── */}
+      {activeView === 'updates' && <UpdatesView exam={activeExam} />}
     </div>
   )
 }
