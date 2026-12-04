@@ -42,9 +42,19 @@ export default defineConfig({
       workbox: {
         skipWaiting: true,
         clientsClaim: true,
-        cacheId: 'studyhub-v3',
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        cacheId: 'studyhub-v7',
+        // Don't cache HTML — always fetch fresh so the app always updates
+        globPatterns: ['**/*.{js,css,ico,png,svg,woff2}'],
         runtimeCaching: [
+          {
+            // Navigation requests (HTML pages) — always try network first
+            urlPattern: ({ request }) => request.mode === 'navigate',
+            handler: 'NetworkFirst',
+            options: {
+              cacheName: 'navigation-cache',
+              networkTimeoutSeconds: 5,
+            },
+          },
           {
             urlPattern: /^\/api\//,
             handler: 'NetworkFirst',
