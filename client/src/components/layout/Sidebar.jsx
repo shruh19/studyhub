@@ -1,7 +1,7 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, BookOpen, FileText, Newspaper,
-  Calendar, Bookmark, GraduationCap, X, Target, TrendingUp, Home
+  Calendar, Bookmark, GraduationCap, X, Target, TrendingUp
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -54,20 +54,32 @@ export default function Sidebar({ open, onClose }) {
           flexShrink: 0,
         }}
       >
-        {/* Logo */}
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '0 1.25rem', height: '64px',
-          borderBottom: '1px solid #e2e8f0', flexShrink: 0,
-        }}>
+        {/* Logo — clickable, goes home */}
+        <div
+          onClick={goHome}
+          style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '0 1.25rem', height: '64px',
+            borderBottom: '1px solid #e2e8f0', flexShrink: 0,
+            cursor: 'pointer',
+          }}
+          onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
             <div style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', borderRadius: '8px', padding: '5px', display: 'flex' }}>
               <GraduationCap size={18} color="white" />
             </div>
-            <span style={{ fontWeight: 700, fontSize: '1rem', color: '#1e293b' }}>StudyHub</span>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: '1rem', color: '#1e293b', lineHeight: 1.2 }}>StudyHub</div>
+              <div style={{ fontSize: '0.65rem', color: '#94a3b8', lineHeight: 1.2 }}>KAS / IAS Exam Prep</div>
+            </div>
           </div>
           {isMobile && (
-            <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', padding: '4px', display: 'flex' }}>
+            <button
+              onClick={e => { e.stopPropagation(); onClose() }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', padding: '4px', display: 'flex' }}
+            >
               <X size={18} />
             </button>
           )}
@@ -105,20 +117,6 @@ export default function Sidebar({ open, onClose }) {
             </NavLink>
           ))}
         </nav>
-
-        {/* Footer */}
-        <div
-          onClick={goHome}
-          style={{ display: 'block', padding: '1rem 1.25rem', borderTop: '1px solid #f1f5f9', flexShrink: 0, cursor: 'pointer' }}
-          onMouseEnter={e => e.currentTarget.style.background = '#f0f9ff'}
-          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <Home size={13} color="#94a3b8" />
-            <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500 }}>KAS / IAS Exam Prep</span>
-          </div>
-          <div style={{ fontSize: '0.7rem', color: '#cbd5e1', marginTop: '2px', paddingLeft: '1.1rem' }}>Karnataka &amp; India</div>
-        </div>
       </aside>
     </>
   )
