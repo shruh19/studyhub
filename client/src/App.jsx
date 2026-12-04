@@ -12,6 +12,9 @@ import PlannerHome from './components/Planner/PlannerHome'
 import BookmarksHome from './components/Bookmarks/BookmarksHome'
 import AdminPanel from './components/Admin/AdminPanel'
 import PreparationHome from './components/Preparation/PreparationHome'
+import CurrentAffairsHome from './components/CurrentAffairs/CurrentAffairsHome'
+import ArticleView from './components/CurrentAffairs/ArticleView'
+import ArticleEditor from './components/CurrentAffairs/ArticleEditor'
 import AuthModal from './components/Auth/AuthModal'
 import PWAInstallBanner from './components/PWA/PWAInstallBanner'
 import { useState, useEffect } from 'react'
@@ -50,7 +53,11 @@ function AppShell() {
             <Route path="/planner" element={<PlannerHome />} />
             <Route path="/preparation" element={<PreparationHome />} />
             <Route path="/bookmarks" element={<BookmarksHome />} />
+            <Route path="/current-affairs" element={<CurrentAffairsHome />} />
+            <Route path="/current-affairs/:articleId" element={<ArticleView />} />
             <Route path="/admin" element={<AdminPanel />} />
+            <Route path="/admin/current-affairs/new" element={<ArticleEditor />} />
+            <Route path="/admin/current-affairs/:articleId" element={<ArticleEditor />} />
           </Routes>
         </main>
       </div>

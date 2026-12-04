@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Shield, RefreshCw, Trash2, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X, BarChart2, ExternalLink } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { Shield, RefreshCw, Trash2, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X, BarChart2, ExternalLink, Plus, Pencil } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
 import { API_BASE } from '../../config'
+import { useCurrentAffairs } from '../../hooks/useCurrentAffairs'
 
 const BASE = `${API_BASE}/api/admin`
 const GA_ID = import.meta.env.VITE_GA_ID
@@ -35,6 +37,8 @@ export default function AdminPanel() {
   const [search, setSearch] = useState('')
   const [filterAction, setFilterAction] = useState('all')
   const [deleting, setDeleting] = useState(null)
+  const navigate = useNavigate()
+  const { articles, deleteArticle } = useCurrentAffairs()
 
   const isAuthed = Boolean(token)
 
@@ -148,6 +152,7 @@ export default function AdminPanel() {
       <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.5rem', background: '#f1f5f9', borderRadius: '10px', padding: '4px', width: 'fit-content' }}>
         {[
           { id: 'chapters', label: 'Chapters', icon: BookOpen },
+          { id: 'current-affairs', label: 'Current Affairs', icon: TrendingUp },
           { id: 'analytics', label: 'Analytics', icon: BarChart2 },
         ].map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{ padding: '0.45rem 1rem', borderRadius: '8px', border: 'none', background: activeTab === tab.id ? 'white' : 'transparent', color: activeTab === tab.id ? '#4f46e5' : '#64748b', fontWeight: activeTab === tab.id ? 700 : 500, cursor: 'pointer', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', boxShadow: activeTab === tab.id ? '0 1px 4px rgba(0,0,0,0.1)' : 'none' }}>
@@ -155,6 +160,48 @@ export default function AdminPanel() {
           </button>
         ))}
       </div>
+
+      {/* Current Affairs Tab */}
+      {activeTab === 'current-affairs' && (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>{articles.length} article{articles.length !== 1 ? 's' : ''} total · {articles.filter(a => a.status === 'published').length} published · {articles.filter(a => a.status === 'draft').length} drafts</span>
+            <button onClick={() => navigate('/admin/current-affairs/new')} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: '#6366f1', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>
+              <Plus size={14} /> New Article
+            </button>
+          </div>
+          <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+            {articles.length === 0 ? (
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
+                <TrendingUp size={32} style={{ opacity: 0.3, marginBottom: '0.75rem', display: 'block', margin: '0 auto 0.75rem' }} />
+                <p style={{ fontSize: '0.875rem' }}>No articles yet. Click "New Article" to create one.</p>
+              </div>
+            ) : (
+              [...articles].sort((a, b) => new Date(b.date) - new Date(a.date)).map((article, i) => (
+                <div key={article.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.85rem 1.1rem', borderBottom: i < articles.length - 1 ? '1px solid #f1f5f9' : 'none', transition: 'background 0.1s' }}
+                  onMouseEnter={e => e.currentTarget.style.background = '#fafbff'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: article.status === 'published' ? '#10b981' : '#e2e8f0', flexShrink: 0 }} />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{article.title}</div>
+                    <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '1px' }}>{article.date} · {article.category} · {article.examType}</div>
+                  </div>
+                  <span style={{ background: article.status === 'published' ? '#f0fdf4' : '#f8fafc', color: article.status === 'published' ? '#16a34a' : '#94a3b8', borderRadius: '999px', padding: '2px 9px', fontSize: '0.72rem', fontWeight: 600, flexShrink: 0 }}>
+                    {article.status}
+                  </span>
+                  <button onClick={() => navigate(`/admin/current-affairs/${article.id}`)} style={{ background: 'none', border: '1px solid #e2e8f0', borderRadius: '6px', cursor: 'pointer', color: '#6366f1', padding: '4px 8px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
+                    <Pencil size={12} /> Edit
+                  </button>
+                  <button onClick={() => { if (window.confirm('Delete this article?')) deleteArticle(article.id) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626', padding: '4px', flexShrink: 0 }}>
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Analytics Tab */}
       {activeTab === 'analytics' && (
