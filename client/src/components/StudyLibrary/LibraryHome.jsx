@@ -5,8 +5,9 @@ import { ChevronRight, BookOpen, Plus, Pencil, Users, Search, X } from 'lucide-r
 import { useCustomChapters } from '../../hooks/useCustomChapters'
 import { useAuth } from '../../context/AuthContext'
 import { usePageSEO } from '../../hooks/usePageSEO'
+import { API_BASE } from '../../config'
 
-const BASE = '/api/community'
+const BASE = `${API_BASE}/api/community`
 
 function rankChapters(items, query) {
   if (!query.trim()) return items

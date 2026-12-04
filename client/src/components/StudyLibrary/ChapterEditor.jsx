@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, Trash2, Save, BookOpen } from 'lucide-react'
 import { useCustomChapters } from '../../hooks/useCustomChapters'
 import { useAuth } from '../../context/AuthContext'
+import { API_BASE } from '../../config'
 import { EXAMS } from '../../data/kasContent'
 
 export default function ChapterEditor() {
@@ -44,7 +45,7 @@ export default function ChapterEditor() {
     }
 
     // Log activity to admin
-    fetch('/api/admin/log', {
+    fetch(`${API_BASE}/api/admin/log`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

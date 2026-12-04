@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
+import { API_BASE } from '../config'
 
-const BASE = '/api/community'
+const BASE = `${API_BASE}/api/community`
 
 export function useCommunityChapters(examId, subjectId) {
   const [chapters, setChapters] = useState([])

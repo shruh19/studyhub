@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
 import { Shield, RefreshCw, Trash2, Eye, EyeOff, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
+import { API_BASE } from '../../config'
 
-const BASE = '/api/admin'
+const BASE = `${API_BASE}/api/admin`
 
 function subjectName(examId, subjectId) {
   for (const exam of EXAMS) {

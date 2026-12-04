@@ -11,8 +11,9 @@ import { useShareCount } from '../../hooks/useShareCount'
 import { useAuth } from '../../context/AuthContext'
 import PricingModal from '../Premium/PricingModal'
 import { usePageSEO } from '../../hooks/usePageSEO'
+import { API_BASE } from '../../config'
 
-const BASE = '/api/community'
+const BASE = `${API_BASE}/api/community`
 
 export default function ChapterView() {
   const { examId, subjectId, chapterId } = useParams()
