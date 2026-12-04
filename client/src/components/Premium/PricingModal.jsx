@@ -75,7 +75,7 @@ export default function PricingModal({ onClose, wordsUsed = 0 }) {
       new window.Razorpay({
         key: data.key_id,
         subscription_id: data.subscription_id,
-        name: 'StudyHubKAS',
+        name: 'StudyHub',
         description: 'Premium — Monthly Subscription',
         image: '',
         prefill: { name: form.name, email: form.email, contact: form.phone },

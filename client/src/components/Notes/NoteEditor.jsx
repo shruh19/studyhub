@@ -22,7 +22,7 @@ export default function NoteEditor() {
 
   usePageSEO({
     title: title ? `${title} — Study Note` : 'Edit Note',
-    description: title ? `Study note: ${title}. Created on StudyHubKAS for KAS and IAS exam preparation.` : 'Edit your study note on StudyHubKAS.',
+    description: title ? `Study note: ${title}. Created on StudyHub for KAS and IAS exam preparation.` : 'Edit your study note on StudyHub.',
   })
   const [saved, setSaved] = useState(false)
   const [shared, setShared] = useState(false)
@@ -83,7 +83,7 @@ export default function NoteEditor() {
       return
     }
     const plainText = editor?.getText() || ''
-    const shareText = `📝 ${title || 'Note'}\n\n${plainText.slice(0, 1000)}${plainText.length > 1000 ? '…' : ''}\n\nShared from StudyHubKAS`
+    const shareText = `📝 ${title || 'Note'}\n\n${plainText.slice(0, 1000)}${plainText.length > 1000 ? '…' : ''}\n\nShared from StudyHub`
     if (navigator.share) {
       try { await navigator.share({ title: title || 'Note', text: shareText }) } catch { /* cancelled */ }
     } else {

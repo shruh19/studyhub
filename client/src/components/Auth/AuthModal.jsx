@@ -26,7 +26,7 @@ export default function AuthModal() {
           <GraduationCap size={32} color="white" />
         </div>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1e293b', marginBottom: '0.3rem' }}>
-          Welcome to StudyHubKAS
+          Welcome to StudyHub
         </h1>
         <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '2rem', lineHeight: 1.5 }}>
           Your KAS / IAS exam preparation platform.<br />

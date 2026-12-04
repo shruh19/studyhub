@@ -56,7 +56,7 @@ export default function Sidebar({ open, onClose }) {
             <div style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', borderRadius: '8px', padding: '5px', display: 'flex' }}>
               <GraduationCap size={18} color="white" />
             </div>
-            <span style={{ fontWeight: 700, fontSize: '1rem', color: '#1e293b' }}>StudyHubKAS</span>
+            <span style={{ fontWeight: 700, fontSize: '1rem', color: '#1e293b' }}>StudyHub</span>
           </div>
           {isMobile && (
             <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', padding: '4px', display: 'flex' }}>
