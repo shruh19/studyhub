@@ -221,9 +221,22 @@ export default function ChapterView() {
   })
 
   return (
-    <div style={{ display: 'flex', height: '100%' }}>
+    <div style={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
+
+      {/* ── TOC Sidebar (only when subsections exist) ── */}
+      {chapter.subsections?.length > 0 && (
+        <div style={{ width: '210px', minWidth: '210px', overflowY: 'auto', borderRight: '1px solid #e2e8f0', background: '#fafafa', padding: '1.5rem 0.75rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+          <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', paddingLeft: '0.5rem', marginBottom: '0.25rem' }}>On this page</span>
+          <TocLink label="Overview" targetId="section-main" />
+          {chapter.subsections.map(sub => (
+            <TocLink key={sub.id} label={sub.title} targetId={`section-${sub.id}`} />
+          ))}
+        </div>
+      )}
+
+      {/* ── Main scrollable content ── */}
       <div
-        style={{ flex: 1, overflowY: 'auto', padding: '2rem', maxWidth: '860px', margin: '0 auto', width: '100%' }}
+        style={{ flex: 1, overflowY: 'auto', padding: '2rem', maxWidth: chapter.subsections?.length > 0 ? '100%' : '860px', margin: chapter.subsections?.length > 0 ? 0 : '0 auto', width: '100%' }}
         onClick={() => setPopup(null)}
       >
         {/* Breadcrumb */}
@@ -340,11 +353,25 @@ export default function ChapterView() {
 
         {/* Chapter content */}
         <div
+          id="section-main"
           onMouseUp={handleTextSelect}
           style={{ lineHeight: 1.75, color: '#374151', fontSize: '0.95rem', userSelect: 'text' }}
         >
           <MarkdownContent content={chapter.content} highlights={highlights} />
         </div>
+
+        {/* Subsections */}
+        {chapter.subsections?.length > 0 && chapter.subsections.map((sub, si) => (
+          <div key={sub.id} id={`section-${sub.id}`} style={{ marginTop: '2.5rem', paddingTop: '1.75rem', borderTop: '2px solid #f1f5f9' }}>
+            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e293b', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <span style={{ width: '28px', height: '28px', borderRadius: '7px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}>{si + 1}</span>
+              {sub.title}
+            </h2>
+            <div onMouseUp={handleTextSelect} style={{ lineHeight: 1.75, color: '#374151', fontSize: '0.95rem', userSelect: 'text' }}>
+              <MarkdownContent content={sub.content} highlights={highlights} />
+            </div>
+          </div>
+        ))}
 
         {/* Selection hint */}
         <div style={{ marginTop: '1.5rem', padding: '0.75rem 1rem', background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -449,6 +476,24 @@ export default function ChapterView() {
       {/* AI Panel */}
       {aiPanel && <AIPanel selectedText={aiPanel.text} onClose={() => setAiPanel(null)} />}
     </div>
+  )
+}
+
+function TocLink({ label, targetId }) {
+  const [active, setActive] = useState(false)
+  const handleClick = () => {
+    const el = document.getElementById(targetId)
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  return (
+    <button
+      onClick={handleClick}
+      onMouseEnter={() => setActive(true)}
+      onMouseLeave={() => setActive(false)}
+      style={{ width: '100%', textAlign: 'left', background: active ? '#eff6ff' : 'none', border: 'none', borderRadius: '6px', cursor: 'pointer', padding: '0.4rem 0.5rem', fontSize: '0.8rem', color: active ? '#4f46e5' : '#475569', fontWeight: 400, lineHeight: 1.4, transition: 'all 0.1s' }}
+    >
+      {label}
+    </button>
   )
 }
 
