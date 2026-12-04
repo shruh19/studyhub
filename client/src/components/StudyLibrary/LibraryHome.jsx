@@ -37,6 +37,9 @@ export default function LibraryHome() {
   const navigate = useNavigate()
   const [communityChapters, setCommunityChapters] = useState([])
   const [query, setQuery] = useState('')
+  const [expandedSubjects, setExpandedSubjects] = useState({})
+
+  const SHOW_LIMIT = 5
 
   usePageSEO({
     title: `${selectedExam.name} Study Library — Chapters & Notes`,
@@ -194,86 +197,95 @@ export default function LibraryHome() {
                   </div>
                 </div>
 
-                {/* Built-in chapters */}
+                {/* Chapter list */}
                 <div>
-                  {subject.chapters.map(chapter => (
-                    <Link
-                      key={chapter.id}
-                      to={`/library/${selectedExam.id}/${subject.id}/${chapter.id}`}
-                      style={{ textDecoration: 'none' }}
-                    >
-                      <div
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1.25rem', borderBottom: '1px solid #f8fafc', transition: 'background 0.1s' }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                        onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          <BookOpen size={14} color="#6366f1" />
-                          <span style={{ fontSize: '0.85rem', color: '#475569' }}>{chapter.title}</span>
-                        </div>
-                        <ChevronRight size={14} color="#cbd5e1" />
-                      </div>
-                    </Link>
-                  ))}
+                  {(() => {
+                    const all = [
+                      ...subject.chapters.map(ch => ({ ...ch, _type: 'builtin' })),
+                      ...userChapters.map(ch => ({ ...ch, _type: 'custom' })),
+                      ...sharedChapters.map(ch => ({ ...ch, _type: 'community' })),
+                    ]
+                    const isExpanded = expandedSubjects[subject.id]
+                    const visible = isExpanded ? all : all.slice(0, SHOW_LIMIT)
+                    const hiddenCount = all.length - SHOW_LIMIT
 
-                  {/* User-created chapters */}
-                  {userChapters.map(chapter => (
-                    <div
-                      key={chapter.id}
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1.25rem', borderBottom: '1px solid #f8fafc', background: '#fdf4ff', transition: 'background 0.1s' }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#f5f0ff'}
-                      onMouseLeave={e => e.currentTarget.style.background = '#fdf4ff'}
-                    >
-                      <Link
-                        to={`/library/${selectedExam.id}/${subject.id}/${chapter.id}`}
-                        style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1 }}
-                      >
-                        <Pencil size={13} color="#7c3aed" />
-                        <span style={{ fontSize: '0.85rem', color: '#6d28d9', fontWeight: 500 }}>{chapter.title}</span>
-                      </Link>
-                      <button
-                        onClick={() => navigate(`/library/edit-chapter/${chapter.id}`)}
-                        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#a78bfa', padding: '2px', marginLeft: '0.4rem', display: 'flex', alignItems: 'center' }}
-                        title="Edit chapter"
-                      >
-                        <Pencil size={13} />
-                      </button>
-                    </div>
-                  ))}
+                    return (
+                      <>
+                        {visible.map(chapter => {
+                          if (chapter._type === 'builtin') return (
+                            <Link key={chapter.id} to={`/library/${selectedExam.id}/${subject.id}/${chapter.id}`} style={{ textDecoration: 'none' }}>
+                              <div
+                                style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1.25rem', borderBottom: '1px solid #f8fafc', transition: 'background 0.1s' }}
+                                onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+                                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                                  <BookOpen size={14} color="#6366f1" />
+                                  <span style={{ fontSize: '0.85rem', color: '#475569' }}>{chapter.title}</span>
+                                </div>
+                                <ChevronRight size={14} color="#cbd5e1" />
+                              </div>
+                            </Link>
+                          )
+                          if (chapter._type === 'custom') return (
+                            <div key={chapter.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1.25rem', borderBottom: '1px solid #f8fafc', background: '#fdf4ff', transition: 'background 0.1s' }}
+                              onMouseEnter={e => e.currentTarget.style.background = '#f5f0ff'}
+                              onMouseLeave={e => e.currentTarget.style.background = '#fdf4ff'}
+                            >
+                              <Link to={`/library/${selectedExam.id}/${subject.id}/${chapter.id}`} style={{ textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1 }}>
+                                <Pencil size={13} color="#7c3aed" />
+                                <span style={{ fontSize: '0.85rem', color: '#6d28d9', fontWeight: 500 }}>{chapter.title}</span>
+                              </Link>
+                              <button onClick={() => navigate(`/library/edit-chapter/${chapter.id}`)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#a78bfa', padding: '2px', marginLeft: '0.4rem', display: 'flex' }}>
+                                <Pencil size={13} />
+                              </button>
+                            </div>
+                          )
+                          return (
+                            <Link key={chapter.id} to={`/library/${selectedExam.id}/${subject.id}/${chapter.id}`} style={{ textDecoration: 'none' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1.25rem', borderBottom: '1px solid #f8fafc', background: '#f0fdf4', transition: 'background 0.1s' }}
+                                onMouseEnter={e => e.currentTarget.style.background = '#dcfce7'}
+                                onMouseLeave={e => e.currentTarget.style.background = '#f0fdf4'}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1 }}>
+                                  <Users size={13} color="#16a34a" />
+                                  <div>
+                                    <span style={{ fontSize: '0.85rem', color: '#15803d', fontWeight: 500, display: 'block' }}>{chapter.title}</span>
+                                    <span style={{ fontSize: '0.72rem', color: '#86efac' }}>by {chapter.authorName}</span>
+                                  </div>
+                                </div>
+                                <ChevronRight size={14} color="#86efac" />
+                              </div>
+                            </Link>
+                          )
+                        })}
 
-                  {/* Community-shared chapters */}
-                  {sharedChapters.map(chapter => (
-                    <Link
-                      key={chapter.id}
-                      to={`/library/${selectedExam.id}/${subject.id}/${chapter.id}`}
-                      style={{ textDecoration: 'none' }}
-                    >
-                      <div
-                        style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0.75rem 1.25rem', borderBottom: '1px solid #f8fafc', background: '#f0fdf4', transition: 'background 0.1s' }}
-                        onMouseEnter={e => e.currentTarget.style.background = '#dcfce7'}
-                        onMouseLeave={e => e.currentTarget.style.background = '#f0fdf4'}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flex: 1 }}>
-                          <Users size={13} color="#16a34a" />
-                          <div>
-                            <span style={{ fontSize: '0.85rem', color: '#15803d', fontWeight: 500, display: 'block' }}>{chapter.title}</span>
-                            <span style={{ fontSize: '0.72rem', color: '#86efac' }}>by {chapter.authorName}</span>
-                          </div>
-                        </div>
-                        <ChevronRight size={14} color="#86efac" />
-                      </div>
-                    </Link>
-                  ))}
+                        {/* Show more / less */}
+                        {hiddenCount > 0 && (
+                          <button
+                            onClick={() => setExpandedSubjects(e => ({ ...e, [subject.id]: !isExpanded }))}
+                            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', width: '100%', padding: '0.6rem 1.25rem', background: 'none', border: 'none', cursor: 'pointer', color: '#6366f1', fontSize: '0.8rem', fontWeight: 600, borderBottom: '1px solid #f8fafc' }}
+                            onMouseEnter={e => e.currentTarget.style.background = '#f0f9ff'}
+                            onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                          >
+                            {isExpanded
+                              ? '↑ Show less'
+                              : `↓ Show ${hiddenCount} more chapter${hiddenCount !== 1 ? 's' : ''}`}
+                          </button>
+                        )}
 
-                  {/* Add Chapter button */}
-                  <button
-                    onClick={() => navigate(`/library/new-chapter/${selectedExam.id}/${subject.id}`)}
-                    style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', padding: '0.7rem 1.25rem', background: 'none', border: 'none', cursor: 'pointer', color: '#6366f1', fontSize: '0.82rem', fontWeight: 600, borderTop: '1px dashed #e0e7ff' }}
-                    onMouseEnter={e => e.currentTarget.style.background = '#f0f9ff'}
-                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
-                  >
-                    <Plus size={14} /> Add your chapter
-                  </button>
+                        {/* Add Chapter button */}
+                        <button
+                          onClick={() => navigate(`/library/new-chapter/${selectedExam.id}/${subject.id}`)}
+                          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%', padding: '0.7rem 1.25rem', background: 'none', border: 'none', cursor: 'pointer', color: '#6366f1', fontSize: '0.82rem', fontWeight: 600, borderTop: '1px dashed #e0e7ff' }}
+                          onMouseEnter={e => e.currentTarget.style.background = '#f0f9ff'}
+                          onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                        >
+                          <Plus size={14} /> Add your chapter
+                        </button>
+                      </>
+                    )
+                  })()}
                 </div>
               </div>
             )
