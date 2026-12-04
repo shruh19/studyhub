@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Shield, RefreshCw, Trash2, Eye, EyeOff, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X } from 'lucide-react'
+import { Shield, RefreshCw, Trash2, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X, BarChart2, ExternalLink } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
 import { API_BASE } from '../../config'
 
 const BASE = `${API_BASE}/api/admin`
+const GA_ID = import.meta.env.VITE_GA_ID
 
 function subjectName(examId, subjectId) {
   for (const exam of EXAMS) {
@@ -28,6 +29,7 @@ export default function AdminPanel() {
   const [authError, setAuthError] = useState('')
   const [entries, setEntries] = useState([])
   const [stats, setStats] = useState(null)
+  const [activeTab, setActiveTab] = useState('chapters')
   const [loading, setLoading] = useState(false)
   const [expanded, setExpanded] = useState(null)
   const [search, setSearch] = useState('')
@@ -129,7 +131,7 @@ export default function AdminPanel() {
           </div>
           <div>
             <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1e293b' }}>Admin Panel</h1>
-            <p style={{ fontSize: '0.78rem', color: '#94a3b8' }}>User chapter submissions</p>
+            <p style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Manage content and view analytics</p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -142,7 +144,92 @@ export default function AdminPanel() {
         </div>
       </div>
 
-      {/* Stats row */}
+      {/* Admin Tabs */}
+      <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.5rem', background: '#f1f5f9', borderRadius: '10px', padding: '4px', width: 'fit-content' }}>
+        {[
+          { id: 'chapters', label: 'Chapters', icon: BookOpen },
+          { id: 'analytics', label: 'Analytics', icon: BarChart2 },
+        ].map(tab => (
+          <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{ padding: '0.45rem 1rem', borderRadius: '8px', border: 'none', background: activeTab === tab.id ? 'white' : 'transparent', color: activeTab === tab.id ? '#4f46e5' : '#64748b', fontWeight: activeTab === tab.id ? 700 : 500, cursor: 'pointer', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', boxShadow: activeTab === tab.id ? '0 1px 4px rgba(0,0,0,0.1)' : 'none' }}>
+            <tab.icon size={14} /> {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Analytics Tab */}
+      {activeTab === 'analytics' && (
+        <div>
+          {!GA_ID ? (
+            <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '14px', padding: '2rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem' }}>
+                <div style={{ background: '#fef3c7', borderRadius: '10px', padding: '10px', display: 'flex' }}>
+                  <BarChart2 size={20} color="#d97706" />
+                </div>
+                <div>
+                  <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#1e293b' }}>Analytics Setup Required</h2>
+                  <p style={{ fontSize: '0.8rem', color: '#94a3b8' }}>Connect Google Analytics to track visitors</p>
+                </div>
+              </div>
+              <div style={{ background: '#f8fafc', borderRadius: '10px', padding: '1.25rem', marginBottom: '1.25rem' }}>
+                <p style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b', marginBottom: '0.75rem' }}>Setup Steps:</p>
+                {[
+                  { step: '1', text: 'Go to analytics.google.com and sign in with your Google account' },
+                  { step: '2', text: 'Click "Start measuring" → Create a property → Choose "Web"' },
+                  { step: '3', text: 'Enter your website URL: studyhubkas.in' },
+                  { step: '4', text: 'Copy your Measurement ID (looks like G-XXXXXXXXXX)' },
+                  { step: '5', text: 'In Vercel → your project → Settings → Environment Variables → Add: VITE_GA_ID = G-XXXXXXXXXX' },
+                  { step: '6', text: 'Redeploy on Vercel → analytics will start tracking visitors automatically' },
+                ].map(s => (
+                  <div key={s.step} style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.6rem', alignItems: 'flex-start' }}>
+                    <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: '#6366f1', color: 'white', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 700, flexShrink: 0, marginTop: '1px' }}>{s.step}</div>
+                    <p style={{ fontSize: '0.84rem', color: '#475569', lineHeight: 1.5 }}>{s.text}</p>
+                  </div>
+                ))}
+              </div>
+              <a href="https://analytics.google.com" target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                <button style={{ padding: '0.65rem 1.25rem', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 600, fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <ExternalLink size={15} /> Open Google Analytics
+                </button>
+              </a>
+            </div>
+          ) : (
+            <div>
+              {/* Quick links */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
+                {[
+                  { label: 'Realtime Users', desc: 'Who is on the site right now', url: `https://analytics.google.com/analytics/web/#/p${GA_ID}/realtime/overview`, color: '#10b981' },
+                  { label: 'User Acquisition', desc: 'Where visitors come from', url: `https://analytics.google.com/analytics/web/#/p${GA_ID}/acquisition/overview`, color: '#6366f1' },
+                  { label: 'Engagement', desc: 'Pages visited, session duration', url: `https://analytics.google.com/analytics/web/#/p${GA_ID}/engagement/overview`, color: '#f59e0b' },
+                  { label: 'Retention', desc: 'How many users come back', url: `https://analytics.google.com/analytics/web/#/p${GA_ID}/retention/overview`, color: '#0ea5e9' },
+                ].map(card => (
+                  <a key={card.label} href={card.url} target="_blank" rel="noreferrer" style={{ textDecoration: 'none' }}>
+                    <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.1rem', cursor: 'pointer', transition: 'all 0.15s' }}
+                      onMouseEnter={e => { e.currentTarget.style.borderColor = card.color; e.currentTarget.style.boxShadow = `0 2px 12px ${card.color}20` }}
+                      onMouseLeave={e => { e.currentTarget.style.borderColor = '#e2e8f0'; e.currentTarget.style.boxShadow = 'none' }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.4rem' }}>
+                        <span style={{ fontSize: '0.875rem', fontWeight: 700, color: '#1e293b' }}>{card.label}</span>
+                        <ExternalLink size={13} color="#94a3b8" />
+                      </div>
+                      <p style={{ fontSize: '0.78rem', color: '#64748b' }}>{card.desc}</p>
+                    </div>
+                  </a>
+                ))}
+              </div>
+              <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981', flexShrink: 0, animation: 'pulse 2s infinite' }} />
+                <p style={{ fontSize: '0.84rem', color: '#065f46' }}>Google Analytics is active. Tracking ID: <strong>{GA_ID}</strong></p>
+                <a href="https://analytics.google.com" target="_blank" rel="noreferrer" style={{ marginLeft: 'auto', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', color: '#6366f1', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                  Open Dashboard <ExternalLink size={12} />
+                </a>
+              </div>
+              <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }`}</style>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === 'chapters' && (<>
       {stats && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
           {[
@@ -308,6 +395,7 @@ export default function AdminPanel() {
         })}
       </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      </>)}
     </div>
   )
 }

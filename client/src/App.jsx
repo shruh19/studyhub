@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import Sidebar from './components/layout/Sidebar'
 import Header from './components/layout/Header'
 import Dashboard from './components/Dashboard'
@@ -14,8 +14,17 @@ import AdminPanel from './components/Admin/AdminPanel'
 import PreparationHome from './components/Preparation/PreparationHome'
 import AuthModal from './components/Auth/AuthModal'
 import PWAInstallBanner from './components/PWA/PWAInstallBanner'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { initAnalytics, trackPage } from './analytics'
+
+initAnalytics()
+
+function PageTracker() {
+  const location = useLocation()
+  useEffect(() => { trackPage(location.pathname) }, [location.pathname])
+  return null
+}
 
 function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -53,6 +62,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
+        <PageTracker />
         <AppShell />
         <PWAInstallBanner />
       </AuthProvider>
