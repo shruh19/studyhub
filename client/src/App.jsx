@@ -17,6 +17,7 @@ import ArticleView from './components/CurrentAffairs/ArticleView'
 import ArticleEditor from './components/CurrentAffairs/ArticleEditor'
 import AuthModal from './components/Auth/AuthModal'
 import PWAInstallBanner from './components/PWA/PWAInstallBanner'
+import UpdatePrompt from './components/PWA/UpdatePrompt'
 import { useState, useEffect } from 'react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { initAnalytics, trackPage } from './analytics'
@@ -72,6 +73,7 @@ export default function App() {
         <PageTracker />
         <AppShell />
         <PWAInstallBanner />
+        <UpdatePrompt />
       </AuthProvider>
     </BrowserRouter>
   )
