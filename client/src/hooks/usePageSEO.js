@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-const SITE = 'StudyHub'
+const SITE = 'StudyHubKAS'
 
 export function usePageSEO({ title, description }) {
   useEffect(() => {

@@ -31,7 +31,7 @@ export default function PWAInstallBanner() {
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b', marginBottom: '2px' }}>
-          Install StudyHub
+          Install StudyHubKAS
         </div>
 
         {isIOS ? (

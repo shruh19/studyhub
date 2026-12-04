@@ -151,7 +151,7 @@ export default function ChapterView() {
   }
 
   const handleNativeShare = async () => {
-    const text = `📚 ${chapter.title}\n\n${chapter.keyPoints.map(p => '• ' + p).join('\n')}\n\nShared from StudyHub`
+    const text = `📚 ${chapter.title}\n\n${chapter.keyPoints.map(p => '• ' + p).join('\n')}\n\nShared from StudyHubKAS`
     if (navigator.share) {
       try { await navigator.share({ title: chapter.title, text }) } catch { /* cancelled */ }
     } else {
