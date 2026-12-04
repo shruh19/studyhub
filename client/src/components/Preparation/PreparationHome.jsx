@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { usePageSEO } from '../../hooks/usePageSEO'
 
-const RSS2JSON = 'https://api.rss2json.com/v1/api.json?rss_url='
+const CORS_PROXY = 'https://api.allorigins.win/raw?url='
 
 const OFFICIAL_SOURCES = {
   kas: {
@@ -22,6 +22,23 @@ const OFFICIAL_SOURCES = {
   },
 }
 
+function parseRssXml(xml) {
+  const doc = new DOMParser().parseFromString(xml, 'text/xml')
+  return [...doc.querySelectorAll('item')].slice(0, 15).map(item => {
+    const getText = (tag) => item.getElementsByTagName(tag)[0]?.textContent?.trim() || ''
+    // Google News puts URL as text content of <link> (a text node sibling)
+    const linkEl = item.getElementsByTagName('link')[0]
+    const link = linkEl?.textContent || linkEl?.nextSibling?.nodeValue?.trim() || getText('guid') || ''
+    const sourceEl = item.getElementsByTagName('source')[0]
+    return {
+      title: getText('title').replace(/^<!\[CDATA\[|\]\]>$/g, ''),
+      link: link.replace(/^<!\[CDATA\[|\]\]>$/g, ''),
+      pubDate: getText('pubDate'),
+      source: sourceEl?.textContent?.trim() || '',
+    }
+  }).filter(it => it.title && it.link)
+}
+
 function useOfficialUpdates(exam) {
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
@@ -32,16 +49,12 @@ function useOfficialUpdates(exam) {
     setError(null)
     setItems([])
     const src = OFFICIAL_SOURCES[exam]
-    fetch(`${RSS2JSON}${encodeURIComponent(src.rssUrl)}&count=12`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.status !== 'ok') throw new Error(data.message || 'Feed error')
-        setItems((data.items || []).map(it => ({
-          title: it.title,
-          link: it.link,
-          pubDate: it.pubDate,
-          source: it.author || it.source?.name || '',
-        })))
+    fetch(`${CORS_PROXY}${encodeURIComponent(src.rssUrl)}`)
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.text() })
+      .then(xml => {
+        const parsed = parseRssXml(xml)
+        if (parsed.length === 0) throw new Error('No items in feed')
+        setItems(parsed)
       })
       .catch(e => setError(e.message))
       .finally(() => setLoading(false))
