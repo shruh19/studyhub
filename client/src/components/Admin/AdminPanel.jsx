@@ -1,0 +1,312 @@
+import { useState, useEffect, useCallback } from 'react'
+import { Shield, RefreshCw, Trash2, Eye, EyeOff, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X } from 'lucide-react'
+import { EXAMS } from '../../data/kasContent'
+
+const BASE = '/api/admin'
+
+function subjectName(examId, subjectId) {
+  for (const exam of EXAMS) {
+    const sub = exam.data.subjects.find(s => s.id === subjectId)
+    if (sub) return sub.name
+  }
+  return subjectId || '—'
+}
+function examName(examId) {
+  return EXAMS.find(e => e.id === examId)?.name || examId || '—'
+}
+
+const ACTION_COLORS = {
+  created: { bg: '#ede9fe', text: '#6d28d9' },
+  updated: { bg: '#fff7ed', text: '#c2410c' },
+  shared:  { bg: '#f0fdf4', text: '#15803d' },
+}
+
+export default function AdminPanel() {
+  const [token, setToken] = useState(() => sessionStorage.getItem('admin_token') || '')
+  const [input, setInput] = useState('')
+  const [authError, setAuthError] = useState('')
+  const [entries, setEntries] = useState([])
+  const [stats, setStats] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const [expanded, setExpanded] = useState(null)
+  const [search, setSearch] = useState('')
+  const [filterAction, setFilterAction] = useState('all')
+  const [deleting, setDeleting] = useState(null)
+
+  const isAuthed = Boolean(token)
+
+  const fetchData = useCallback(async (t) => {
+    setLoading(true)
+    try {
+      const headers = { 'x-admin-token': t }
+      const [chapRes, statsRes] = await Promise.all([
+        fetch(`${BASE}/chapters`, { headers }),
+        fetch(`${BASE}/stats`, { headers }),
+      ])
+      if (chapRes.status === 401) { setToken(''); sessionStorage.removeItem('admin_token'); setAuthError('Wrong password.'); setLoading(false); return }
+      setEntries(await chapRes.json())
+      setStats(await statsRes.json())
+    } catch { /* server offline */ }
+    setLoading(false)
+  }, [])
+
+  useEffect(() => { if (isAuthed) fetchData(token) }, [isAuthed, token, fetchData])
+
+  const handleLogin = () => {
+    if (!input.trim()) return
+    setAuthError('')
+    sessionStorage.setItem('admin_token', input.trim())
+    setToken(input.trim())
+  }
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Remove this chapter from community and activity log?')) return
+    setDeleting(id)
+    await fetch(`${BASE}/chapters/${id}`, { method: 'DELETE', headers: { 'x-admin-token': token } })
+    setEntries(prev => prev.filter(e => e.chapterId !== id && e.id !== id))
+    setDeleting(null)
+  }
+
+  if (!isAuthed) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', background: '#f8fafc' }}>
+        <div style={{ background: 'white', borderRadius: '16px', padding: '2rem', width: '100%', maxWidth: '380px', boxShadow: '0 4px 24px rgba(0,0,0,0.08)', border: '1px solid #e2e8f0' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1.5rem' }}>
+            <div style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', borderRadius: '10px', padding: '8px', display: 'flex' }}>
+              <Shield size={20} color="white" />
+            </div>
+            <div>
+              <h1 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e293b' }}>Admin Panel</h1>
+              <p style={{ fontSize: '0.78rem', color: '#94a3b8' }}>Enter admin password to continue</p>
+            </div>
+          </div>
+          <input
+            type="password"
+            value={input}
+            onChange={e => setInput(e.target.value)}
+            onKeyDown={e => e.key === 'Enter' && handleLogin()}
+            placeholder="Admin password"
+            autoFocus
+            style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.65rem 0.75rem', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box', marginBottom: '0.75rem' }}
+            onFocus={e => e.target.style.borderColor = '#6366f1'}
+            onBlur={e => e.target.style.borderColor = '#e2e8f0'}
+          />
+          {authError && <p style={{ color: '#dc2626', fontSize: '0.8rem', marginBottom: '0.5rem' }}>{authError}</p>}
+          <button
+            onClick={handleLogin}
+            style={{ width: '100%', padding: '0.7rem', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 700, fontSize: '0.9rem', cursor: 'pointer' }}
+          >
+            Sign In
+          </button>
+          <p style={{ marginTop: '0.75rem', fontSize: '0.75rem', color: '#94a3b8', textAlign: 'center' }}>
+            Default password: <code style={{ background: '#f1f5f9', padding: '1px 5px', borderRadius: '4px' }}>admin123</code> — set <code style={{ background: '#f1f5f9', padding: '1px 5px', borderRadius: '4px' }}>ADMIN_PASSWORD</code> in server <code>.env</code> to change.
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  const filtered = entries.filter(e => {
+    if (filterAction !== 'all' && e.action !== filterAction) return false
+    if (search) {
+      const q = search.toLowerCase()
+      return (e.title || '').toLowerCase().includes(q) ||
+        (e.userName || '').toLowerCase().includes(q) ||
+        (e.userId || '').toLowerCase().includes(q) ||
+        subjectName(e.examId, e.subjectId).toLowerCase().includes(q)
+    }
+    return true
+  })
+
+  return (
+    <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.5rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', borderRadius: '10px', padding: '7px', display: 'flex' }}>
+            <Shield size={18} color="white" />
+          </div>
+          <div>
+            <h1 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1e293b' }}>Admin Panel</h1>
+            <p style={{ fontSize: '0.78rem', color: '#94a3b8' }}>User chapter submissions</p>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <button onClick={() => fetchData(token)} disabled={loading} style={{ padding: '0.5rem 0.9rem', border: '1px solid #e2e8f0', borderRadius: '8px', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', color: '#475569' }}>
+            <RefreshCw size={14} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} /> Refresh
+          </button>
+          <button onClick={() => { setToken(''); sessionStorage.removeItem('admin_token') }} style={{ padding: '0.5rem 0.9rem', border: '1px solid #fca5a5', borderRadius: '8px', background: 'white', cursor: 'pointer', fontSize: '0.82rem', color: '#dc2626' }}>
+            Sign Out
+          </button>
+        </div>
+      </div>
+
+      {/* Stats row */}
+      {stats && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.75rem', marginBottom: '1.5rem' }}>
+          {[
+            { label: 'Total Submissions', value: stats.totalEntries, icon: FileText, color: '#6366f1' },
+            { label: 'Unique Users', value: stats.uniqueUsers, icon: Users, color: '#0369a1' },
+            { label: 'Community Shared', value: stats.communityShared, icon: TrendingUp, color: '#15803d' },
+            { label: 'Chapters Created', value: (stats.byAction?.created || 0) + (stats.byAction?.updated || 0), icon: BookOpen, color: '#c2410c' },
+          ].map(s => (
+            <div key={s.label} style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '1rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <div style={{ background: `${s.color}18`, borderRadius: '8px', padding: '8px', display: 'flex' }}>
+                <s.icon size={16} color={s.color} />
+              </div>
+              <div>
+                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: '#1e293b', lineHeight: 1 }}>{s.value}</div>
+                <div style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '2px' }}>{s.label}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Filters */}
+      <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ position: 'relative', flex: 1, minWidth: '180px' }}>
+          <Search size={14} style={{ position: 'absolute', left: '0.65rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+          <input
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search by title, user, subject…"
+            style={{ width: '100%', paddingLeft: '2rem', paddingRight: '0.75rem', paddingTop: '0.55rem', paddingBottom: '0.55rem', border: '1px solid #e2e8f0', borderRadius: '8px', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+          />
+          {search && <button onClick={() => setSearch('')} style={{ position: 'absolute', right: '0.5rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8' }}><X size={13} /></button>}
+        </div>
+        <div style={{ display: 'flex', gap: '0.4rem' }}>
+          {['all', 'created', 'updated', 'shared'].map(a => (
+            <button key={a} onClick={() => setFilterAction(a)} style={{ padding: '0.4rem 0.75rem', borderRadius: '999px', border: '1px solid', borderColor: filterAction === a ? '#6366f1' : '#e2e8f0', background: filterAction === a ? '#6366f1' : 'white', color: filterAction === a ? 'white' : '#475569', fontSize: '0.8rem', cursor: 'pointer', fontWeight: filterAction === a ? 600 : 400 }}>
+              {a === 'all' ? 'All' : a.charAt(0).toUpperCase() + a.slice(1)}
+            </button>
+          ))}
+        </div>
+        <span style={{ fontSize: '0.8rem', color: '#94a3b8' }}>{filtered.length} records</span>
+      </div>
+
+      {/* Table */}
+      <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+        {/* Header row */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 80px 80px 110px 36px', gap: '0', background: '#f8fafc', borderBottom: '1px solid #e2e8f0', padding: '0.65rem 1rem', fontSize: '0.75rem', fontWeight: 600, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+          <span>Chapter / User</span>
+          <span>Subject</span>
+          <span>Timestamp</span>
+          <span>Action</span>
+          <span>Content</span>
+          <span>Key Points</span>
+          <span></span>
+        </div>
+
+        {loading && (
+          <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>Loading…</div>
+        )}
+
+        {!loading && filtered.length === 0 && (
+          <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
+            <BookOpen size={32} style={{ opacity: 0.3, marginBottom: '0.5rem' }} />
+            <p style={{ fontSize: '0.875rem' }}>No chapter submissions yet.</p>
+          </div>
+        )}
+
+        {filtered.map((entry, idx) => {
+          const isExpanded = expanded === entry.id
+          const ac = ACTION_COLORS[entry.action] || { bg: '#f1f5f9', text: '#475569' }
+          return (
+            <div key={entry.id} style={{ borderBottom: idx < filtered.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+              {/* Main row */}
+              <div
+                style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 80px 80px 110px 36px', gap: '0', padding: '0.85rem 1rem', alignItems: 'center', cursor: 'pointer', transition: 'background 0.1s' }}
+                onMouseEnter={e => e.currentTarget.style.background = '#fafbff'}
+                onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                onClick={() => setExpanded(isExpanded ? null : entry.id)}
+              >
+                <div>
+                  <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#1e293b', marginBottom: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '220px' }}>{entry.title}</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b' }}>
+                    <span style={{ fontWeight: 500 }}>{entry.userName}</span>
+                    <span style={{ color: '#cbd5e1', margin: '0 4px' }}>·</span>
+                    <span style={{ fontFamily: 'monospace', fontSize: '0.68rem', color: '#94a3b8' }}>{entry.userId?.slice(0, 12)}</span>
+                  </div>
+                </div>
+                <div>
+                  <div style={{ fontSize: '0.82rem', color: '#475569' }}>{subjectName(entry.examId, entry.subjectId)}</div>
+                  <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{examName(entry.examId)}</div>
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                  {new Date(entry.timestamp).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                  <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{new Date(entry.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}</div>
+                </div>
+                <div>
+                  <span style={{ background: ac.bg, color: ac.text, borderRadius: '999px', padding: '2px 8px', fontSize: '0.72rem', fontWeight: 700 }}>
+                    {entry.action}
+                  </span>
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                  {entry.contentLength > 0 ? `${entry.contentLength} chars` : <span style={{ color: '#cbd5e1' }}>—</span>}
+                </div>
+                <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                  {entry.keyPointsCount > 0 ? `${entry.keyPointsCount} points` : <span style={{ color: '#cbd5e1' }}>—</span>}
+                  {entry.previousYearQs?.length > 0 && <div style={{ fontSize: '0.68rem', color: '#94a3b8' }}>{entry.previousYearQs.length} Q&A</div>}
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                  {isExpanded ? <ChevronUp size={15} color="#94a3b8" /> : <ChevronDown size={15} color="#94a3b8" />}
+                </div>
+              </div>
+
+              {/* Expanded detail */}
+              {isExpanded && (
+                <div style={{ padding: '0 1rem 1rem 1rem', background: '#fafbff', borderTop: '1px solid #f1f5f9' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                    {/* Key Points */}
+                    {entry.keyPoints?.length > 0 && (
+                      <div>
+                        <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>⭐ Key Points</h4>
+                        <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
+                          {entry.keyPoints.filter(k => k.trim()).map((kp, i) => (
+                            <li key={i} style={{ fontSize: '0.82rem', color: '#374151', marginBottom: '0.2rem' }}>{kp}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {/* PYQs */}
+                    {entry.previousYearQs?.length > 0 && (
+                      <div>
+                        <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>📋 Previous Year Questions</h4>
+                        {entry.previousYearQs.filter(q => q.trim()).map((q, i) => (
+                          <p key={i} style={{ fontSize: '0.82rem', color: '#374151', marginBottom: '0.2rem' }}>{i + 1}. {q}</p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  {/* Content preview */}
+                  {entry.contentPreview && (
+                    <div style={{ marginTop: '0.75rem' }}>
+                      <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.4rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Content Preview</h4>
+                      <pre style={{ background: '#f1f5f9', borderRadius: '6px', padding: '0.65rem 0.8rem', fontSize: '0.78rem', color: '#374151', whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: 0, fontFamily: 'inherit', maxHeight: '180px', overflowY: 'auto' }}>
+                        {entry.contentPreview}{entry.contentLength > 300 ? '\n…' : ''}
+                      </pre>
+                    </div>
+                  )}
+                  {/* Admin actions */}
+                  <div style={{ marginTop: '0.75rem', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+                    {(entry.action === 'shared' || entry.isCommunity) && (
+                      <button
+                        onClick={() => handleDelete(entry.chapterId || entry.id)}
+                        disabled={deleting === (entry.chapterId || entry.id)}
+                        style={{ padding: '0.4rem 0.9rem', background: 'white', border: '1px solid #fca5a5', borderRadius: '7px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.8rem', color: '#dc2626' }}
+                      >
+                        <Trash2 size={13} /> {deleting === (entry.chapterId || entry.id) ? 'Removing…' : 'Remove from Community'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )
+        })}
+      </div>
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+    </div>
+  )
+}

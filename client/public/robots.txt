@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+
+# Study Library chapters — most important for indexing
+Allow: /library/
+
+# Sitemap
+Sitemap: https://studyhub-kas.vercel.app/sitemap.xml
