@@ -436,7 +436,6 @@ export default function PreparationHome() {
         {[
           { id: 'eligibility', label: '📋 Eligibility & Criteria' },
           { id: 'timeline', label: '🗓️ Preparation Timeline' },
-          { id: 'updates', label: '🔔 Official Updates' },
         ].map(v => (
           <button
             key={v.id}
@@ -572,6 +571,12 @@ export default function PreparationHome() {
 
       {/* ── UPDATES VIEW ── */}
       {activeView === 'updates' && <UpdatesView exam={activeExam} />}
+
+      {/* ── OFFICIAL UPDATES — always visible ── */}
+      <div style={{ marginTop: '2.5rem', paddingTop: '2rem', borderTop: '2px solid #f1f5f9' }}>
+        <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#1e293b', marginBottom: '1.25rem' }}>🔔 Official Updates &amp; Notifications</h2>
+        <UpdatesView exam={activeExam} />
+      </div>
     </div>
   )
 }
