@@ -5,4 +5,4 @@ Allow: /
 Allow: /library/
 
 # Sitemap
-Sitemap: https://studyhub-kas.vercel.app/sitemap.xml
+Sitemap: https://studyhubkas.in/sitemap.xml
