@@ -4,6 +4,8 @@ import { NEWS_SOURCES, EPAPER_LINKS } from '../../data/newsSources'
 import { useNotes } from '../../hooks/useNotes'
 import { usePageSEO } from '../../hooks/usePageSEO'
 
+const RSS2JSON = 'https://api.rss2json.com/v1/api.json?rss_url='
+
 export default function NewsHome() {
   usePageSEO({
     title: 'Daily Current Affairs — KAS & IAS News',
@@ -22,12 +24,18 @@ export default function NewsHome() {
     setError('')
     setHeadlines([])
     try {
-      const res = await fetch(`/api/news/${source.id}`)
+      const res = await fetch(`${RSS2JSON}${encodeURIComponent(source.rssUrl)}&count=15`)
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Failed to fetch')
-      setHeadlines(data.items || [])
+      if (data.status !== 'ok') throw new Error(data.message || 'Failed to fetch')
+      const items = (data.items || []).map(item => ({
+        title: item.title,
+        link: item.link,
+        pubDate: item.pubDate,
+        summary: item.description?.replace(/<[^>]*>/g, '').slice(0, 300) || '',
+      }))
+      setHeadlines(items)
     } catch (err) {
-      setError(`Could not load headlines. Make sure the backend server is running. (${err.message})`)
+      setError(`Could not load headlines. Please try again later. (${err.message})`)
     } finally {
       setLoading(false)
     }
