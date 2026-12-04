@@ -59,6 +59,30 @@
       }
     }
     </script>
+    <!-- Cache buster: increment APP_VER to force SW + cache wipe on next load -->
+    <script>
+      (function() {
+        var APP_VER = '20241204-v4';
+        var stored = localStorage.getItem('_sh_ver');
+        if (stored !== APP_VER) {
+          localStorage.setItem('_sh_ver', APP_VER);
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then(function(regs) {
+              var unregs = regs.map(function(r) { return r.unregister(); });
+              Promise.all(unregs).then(function() {
+                if ('caches' in window) {
+                  caches.keys().then(function(names) {
+                    return Promise.all(names.map(function(n) { return caches.delete(n); }));
+                  }).then(function() { window.location.reload(true); });
+                } else {
+                  window.location.reload(true);
+                }
+              });
+            });
+          }
+        }
+      })();
+    </script>
     <!-- Google Tag Manager -->
     <script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
     new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
