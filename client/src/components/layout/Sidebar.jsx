@@ -1,7 +1,7 @@
 import { NavLink, useLocation, Link } from 'react-router-dom'
 import {
   LayoutDashboard, BookOpen, FileText, Newspaper,
-  Calendar, Bookmark, GraduationCap, X, Target, TrendingUp
+  Calendar, Bookmark, GraduationCap, X, Target, TrendingUp, Home
 } from 'lucide-react'
 
 const NAV_ITEMS = [
@@ -101,12 +101,15 @@ export default function Sidebar({ open, onClose }) {
         </nav>
 
         {/* Footer */}
-        <Link to="/" onClick={isMobile ? onClose : undefined} style={{ textDecoration: 'none', display: 'block', padding: '1rem 1.25rem', borderTop: '1px solid #f1f5f9', flexShrink: 0 }}
-          onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
+        <Link to="/" onClick={isMobile ? onClose : undefined} style={{ textDecoration: 'none', display: 'block', padding: '1rem 1.25rem', borderTop: '1px solid #f1f5f9', flexShrink: 0, cursor: 'pointer' }}
+          onMouseEnter={e => e.currentTarget.style.background = '#f0f9ff'}
           onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
         >
-          <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500 }}>KAS / IAS Exam Prep</div>
-          <div style={{ fontSize: '0.7rem', color: '#cbd5e1', marginTop: '2px' }}>Karnataka &amp; India</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+            <Home size={13} color="#94a3b8" />
+            <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontWeight: 500 }}>KAS / IAS Exam Prep</span>
+          </div>
+          <div style={{ fontSize: '0.7rem', color: '#cbd5e1', marginTop: '2px', paddingLeft: '1.1rem' }}>Karnataka &amp; India</div>
         </Link>
       </aside>
     </>
