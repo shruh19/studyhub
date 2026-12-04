@@ -1,12 +1,13 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard, BookOpen, FileText, Newspaper,
-  Calendar, Bookmark, GraduationCap, X
+  Calendar, Bookmark, GraduationCap, X, Target
 } from 'lucide-react'
 
 const NAV_ITEMS = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/library', icon: BookOpen, label: 'Study Library' },
+  { to: '/preparation', icon: Target, label: 'Preparation' },
   { to: '/notes', icon: FileText, label: 'My Notes' },
   { to: '/news', icon: Newspaper, label: 'Daily News' },
   { to: '/planner', icon: Calendar, label: 'Study Planner' },

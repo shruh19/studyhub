@@ -11,6 +11,7 @@ import NewsHome from './components/News/NewsHome'
 import PlannerHome from './components/Planner/PlannerHome'
 import BookmarksHome from './components/Bookmarks/BookmarksHome'
 import AdminPanel from './components/Admin/AdminPanel'
+import PreparationHome from './components/Preparation/PreparationHome'
 import AuthModal from './components/Auth/AuthModal'
 import PWAInstallBanner from './components/PWA/PWAInstallBanner'
 import { useState } from 'react'
@@ -38,6 +39,7 @@ function AppShell() {
             <Route path="/notes/:noteId" element={<NoteEditor />} />
             <Route path="/news" element={<NewsHome />} />
             <Route path="/planner" element={<PlannerHome />} />
+            <Route path="/preparation" element={<PreparationHome />} />
             <Route path="/bookmarks" element={<BookmarksHome />} />
             <Route path="/admin" element={<AdminPanel />} />
           </Routes>
