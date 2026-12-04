@@ -391,8 +391,8 @@ export default function PreparationHome() {
 
   return (
     <div style={{ padding: '2rem', maxWidth: '900px', margin: '0 auto' }}>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem' }}>Exam Preparation Guide</h1>
-      <p style={{ color: '#64748b', marginBottom: '1.75rem' }}>Eligibility, criteria and step-by-step timeline to crack KAS and IAS</p>
+      <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.4rem' }}>Study Roadmap</h1>
+      <p style={{ color: '#64748b', marginBottom: '1.75rem' }}>Eligibility, criteria, preparation timeline and official updates for KAS &amp; IAS</p>
 
       {/* Exam Tabs */}
       <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem', background: '#f1f5f9', borderRadius: '10px', padding: '4px', width: 'fit-content' }}>

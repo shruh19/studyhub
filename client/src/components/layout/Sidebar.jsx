@@ -7,7 +7,7 @@ import {
 const NAV_ITEMS = [
   { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/library', icon: BookOpen, label: 'Study Library' },
-  { to: '/preparation', icon: Target, label: 'Preparation' },
+  { to: '/preparation', icon: Target, label: 'Study Roadmap' },
   { to: '/notes', icon: FileText, label: 'My Notes' },
   { to: '/news', icon: Newspaper, label: 'Daily News' },
   { to: '/planner', icon: Calendar, label: 'Study Planner' },
