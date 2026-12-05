@@ -1,57 +1,57 @@
 import { createContext, useContext, useState, useEffect, useCallback } from 'react'
+import { api } from '../api/studyhubApi'
 
 const AuthContext = createContext(null)
 
-function loadUser() {
-  try { return JSON.parse(localStorage.getItem('studyhub_user') || 'null') } catch { return null }
-}
+function loadUser()  { try { return JSON.parse(localStorage.getItem('studyhub_user')  || 'null') } catch { return null } }
+function loadToken() { return localStorage.getItem('studyhub_token') || null }
 
 function loadPremium(userId) {
   if (!userId) return null
   try { return JSON.parse(localStorage.getItem(`studyhub_premium_${userId}`) || 'null') } catch { return null }
 }
 
-function isPremiumActive(data) {
-  return true // Phase 1: all users have full access — payment model re-enabled in phase 2
-}
+function isPremiumActive() { return true } // Phase 1: all users have full access
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(loadUser)
+  const [user,        setUser]        = useState(loadUser)
   const [premiumData, setPremiumData] = useState(() => loadPremium(loadUser()?.id))
 
   const isPremium = isPremiumActive(premiumData)
 
-  // On mount: if subscription exists but expired, check renewal with server
-  useEffect(() => {
-    const u = loadUser()
-    if (!u) return
-    const pd = loadPremium(u.id)
-    if (!pd?.subscriptionId) return
-    if (isPremiumActive(pd)) return // still valid, no need to check
+  const login = useCallback(async (name, email) => {
+    try {
+      const { token, user: apiUser } = await api.login(email, name)
 
-    // Subscription exists but client thinks it expired — verify with Razorpay
-    fetch(`/api/payment/subscription/${pd.subscriptionId}`)
-      .then(r => r.json())
-      .then(data => {
-        if (data.status === 'active' || data.status === 'created') {
-          // Razorpay renewed it — extend 30 days from now
-          const newExpiry = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
-          const updated = { ...pd, active: true, expiresAt: newExpiry }
-          localStorage.setItem(`studyhub_premium_${u.id}`, JSON.stringify(updated))
-          setPremiumData(updated)
-        }
-      })
-      .catch(() => {}) // server offline — fail silently
-  }, [])
+      // Persist token for API calls in useNotes
+      localStorage.setItem('studyhub_token', token)
 
-  const login = useCallback((name) => {
-    const existing = loadUser()
-    // Reuse existing ID if same name (simple session resume)
-    const id = existing?.id || `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`
-    const u = { id, name, joinedAt: existing?.joinedAt || new Date().toISOString() }
-    localStorage.setItem('studyhub_user', JSON.stringify(u))
-    setUser(u)
-    setPremiumData(loadPremium(id))
+      const u = { id: apiUser.id, name: apiUser.name, email: apiUser.email, joinedAt: new Date().toISOString() }
+      localStorage.setItem('studyhub_user', JSON.stringify(u))
+      setUser(u)
+      setPremiumData(loadPremium(apiUser.id))
+
+      // One-time migration: if localStorage has notes from before the DB, upload them
+      const legacyKey   = `studyhub_notes_${apiUser.id}`
+      const migratedKey = `studyhub_migrated_${apiUser.id}`
+      const legacy      = JSON.parse(localStorage.getItem(legacyKey) || '[]')
+
+      if (legacy.length > 0 && !localStorage.getItem(migratedKey)) {
+        const payload = legacy.map(n => ({
+          title:        n.title   || 'Untitled Note',
+          content:      n.content || '',
+          section_name: n.subject || null,
+        }))
+        await api.bulkImport(token, payload).catch(() => {})
+        localStorage.setItem(migratedKey, '1')
+      }
+    } catch (err) {
+      // If API is offline fall back to local-only mode
+      const id = `u_${Date.now().toString(36)}`
+      const u  = { id, name, email: email || '', joinedAt: new Date().toISOString() }
+      localStorage.setItem('studyhub_user', JSON.stringify(u))
+      setUser(u)
+    }
   }, [])
 
   const updateUser = useCallback((data) => {
@@ -64,6 +64,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(() => {
     localStorage.removeItem('studyhub_user')
+    localStorage.removeItem('studyhub_token')
     setUser(null)
     setPremiumData(null)
   }, [])
