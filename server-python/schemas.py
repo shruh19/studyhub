@@ -1,14 +1,14 @@
-from pydantic import BaseModel, EmailStr
+from pydantic import BaseModel
 from typing import Optional
 from datetime import datetime
-import uuid
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
 class LoginRequest(BaseModel):
-    email: str
-    name:  str
+    email:    str
+    name:     str = ""
+    password: str
 
 class UserOut(BaseModel):
     id:    str
@@ -30,6 +30,9 @@ class SectionOut(BaseModel):
     name:       str
     created_at: datetime
 
+    class Config:
+        orm_mode = True
+
 
 # ── Notes ─────────────────────────────────────────────────────────────────────
 
@@ -41,12 +44,12 @@ class NoteCreate(BaseModel):
 class BulkNoteCreate(BaseModel):
     title:        str = "Untitled Note"
     content:      str = ""
-    section_name: Optional[str] = None  # used only for bulk import (migration)
+    section_name: Optional[str] = None
 
 class NoteUpdate(BaseModel):
     title:      Optional[str] = None
     content:    Optional[str] = None
-    section_id: Optional[str] = None   # pass "" to unset
+    section_id: Optional[str] = None
 
 class NoteOut(BaseModel):
     id:         str
@@ -55,3 +58,6 @@ class NoteOut(BaseModel):
     section_id: Optional[str]
     created_at: datetime
     updated_at: datetime
+
+    class Config:
+        orm_mode = True

@@ -1,0 +1,3 @@
+
+DATABASE_URL=postgresql://postgres:StudyHubKAS@!#$@db.zckdbfezfqadnqcwcfvs.supabase.co:5432/postgres
+JWT_SECRET="c53efe2e-918b-4d22-9746-687eec4a31b7"

@@ -1,21 +1,26 @@
-import { GraduationCap, User, Mail, ArrowRight } from 'lucide-react'
+import { GraduationCap, User, Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 
 export default function AuthModal() {
   const { login } = useAuth()
-  const [name,  setName]  = useState('')
-  const [email, setEmail] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [name,     setName]     = useState('')
+  const [email,    setEmail]    = useState('')
+  const [password, setPassword] = useState('')
+  const [showPw,   setShowPw]   = useState(false)
+  const [error,    setError]    = useState('')
+  const [loading,  setLoading]  = useState(false)
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!name.trim())  { setError('Please enter your name');  return }
-    if (!email.trim()) { setError('Please enter your email'); return }
-    if (!/\S+@\S+\.\S+/.test(email)) { setError('Enter a valid email address'); return }
+    if (!email.trim())    { setError('Email is required');    return }
+    if (!/\S+@\S+\.\S+/.test(email)) { setError('Enter a valid email'); return }
+    if (!password.trim()) { setError('Password is required'); return }
+    if (password.length < 6) { setError('Password must be at least 6 characters'); return }
     setLoading(true)
-    await login(name.trim(), email.trim().toLowerCase())
+    setError('')
+    const result = await login(name.trim(), email.trim().toLowerCase(), password)
+    if (result?.error) setError(result.error)
     setLoading(false)
   }
 
@@ -38,37 +43,53 @@ export default function AuthModal() {
           <GraduationCap size={32} color="white" />
         </div>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1e293b', marginBottom: '0.3rem' }}>Welcome to StudyHub</h1>
-        <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '2rem', lineHeight: 1.5 }}>
+        <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '2rem' }}>
           Your KAS / IAS exam preparation platform.
         </p>
 
         <form onSubmit={handleSubmit}>
-          {/* Name */}
+          {/* Name — only shown for new accounts, hidden once email is recognised */}
           <div style={{ position: 'relative', marginBottom: '0.9rem' }}>
             <User size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
             <input
               type="text" value={name} onChange={e => { setName(e.target.value); setError('') }}
-              placeholder="Your name *" autoFocus required style={inputStyle}
+              placeholder="Your name (for new accounts)" style={inputStyle}
               onFocus={e => e.target.style.borderColor = '#6366f1'}
               onBlur={e => e.target.style.borderColor = '#e2e8f0'}
             />
           </div>
 
           {/* Email */}
-          <div style={{ position: 'relative', marginBottom: '1.25rem' }}>
+          <div style={{ position: 'relative', marginBottom: '0.9rem' }}>
             <Mail size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
             <input
               type="email" value={email} onChange={e => { setEmail(e.target.value); setError('') }}
-              placeholder="Your email *" required style={inputStyle}
+              placeholder="Email *" required style={inputStyle}
               onFocus={e => e.target.style.borderColor = '#6366f1'}
               onBlur={e => e.target.style.borderColor = '#e2e8f0'}
             />
           </div>
 
+          {/* Password */}
+          <div style={{ position: 'relative', marginBottom: '1.25rem' }}>
+            <Lock size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
+            <input
+              type={showPw ? 'text' : 'password'} value={password}
+              onChange={e => { setPassword(e.target.value); setError('') }}
+              placeholder="Password *" required
+              style={{ ...inputStyle, paddingRight: '2.8rem' }}
+              onFocus={e => e.target.style.borderColor = '#6366f1'}
+              onBlur={e => e.target.style.borderColor = '#e2e8f0'}
+            />
+            <button type="button" onClick={() => setShowPw(v => !v)}
+              style={{ position: 'absolute', right: '0.9rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', display: 'flex' }}>
+              {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+
           {error && <p style={{ color: '#dc2626', fontSize: '0.8rem', marginBottom: '0.75rem' }}>{error}</p>}
 
-          <button
-            type="submit" disabled={loading}
+          <button type="submit" disabled={loading}
             style={{
               width: '100%', padding: '0.85rem',
               background: loading ? '#a5b4fc' : 'linear-gradient(135deg, #6366f1, #8b5cf6)',
@@ -77,12 +98,12 @@ export default function AuthModal() {
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
             }}
           >
-            {loading ? 'Signing in…' : <> Start Studying Free <ArrowRight size={18} /> </>}
+            {loading ? 'Please wait…' : <> Sign In / Register <ArrowRight size={18} /> </>}
           </button>
         </form>
 
         <p style={{ fontSize: '0.73rem', color: '#94a3b8', marginTop: '1.25rem', lineHeight: 1.6 }}>
-          No credit card needed · Free forever
+          New here? Fill in your name too. Each email has its own account.
         </p>
       </div>
     </div>

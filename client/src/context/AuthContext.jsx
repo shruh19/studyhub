@@ -19,38 +19,28 @@ export function AuthProvider({ children }) {
 
   const isPremium = isPremiumActive(premiumData)
 
-  const login = useCallback(async (name, email) => {
+  const login = useCallback(async (name, email, password) => {
     try {
-      const { token, user: apiUser } = await api.login(email, name)
+      const { token, user: apiUser } = await api.login(email, name, password)
 
-      // Persist token for API calls in useNotes
       localStorage.setItem('studyhub_token', token)
-
       const u = { id: apiUser.id, name: apiUser.name, email: apiUser.email, joinedAt: new Date().toISOString() }
       localStorage.setItem('studyhub_user', JSON.stringify(u))
       setUser(u)
       setPremiumData(loadPremium(apiUser.id))
 
-      // One-time migration: if localStorage has notes from before the DB, upload them
+      // One-time migration of localStorage notes
       const legacyKey   = `studyhub_notes_${apiUser.id}`
       const migratedKey = `studyhub_migrated_${apiUser.id}`
       const legacy      = JSON.parse(localStorage.getItem(legacyKey) || '[]')
-
       if (legacy.length > 0 && !localStorage.getItem(migratedKey)) {
-        const payload = legacy.map(n => ({
-          title:        n.title   || 'Untitled Note',
-          content:      n.content || '',
-          section_name: n.subject || null,
-        }))
+        const payload = legacy.map(n => ({ title: n.title || 'Untitled Note', content: n.content || '', section_name: n.subject || null }))
         await api.bulkImport(token, payload).catch(() => {})
         localStorage.setItem(migratedKey, '1')
       }
+      return {}
     } catch (err) {
-      // If API is offline fall back to local-only mode
-      const id = `u_${Date.now().toString(36)}`
-      const u  = { id, name, email: email || '', joinedAt: new Date().toISOString() }
-      localStorage.setItem('studyhub_user', JSON.stringify(u))
-      setUser(u)
+      return { error: err.message || 'Sign in failed' }
     }
   }, [])
 

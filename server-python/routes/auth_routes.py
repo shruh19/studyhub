@@ -1,21 +1,41 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
+from passlib.context import CryptContext
 from database import get_db
 from models import User
 from auth import create_token
 from schemas import LoginRequest, LoginResponse, UserOut
 
 router = APIRouter()
+pwd = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
 
 @router.post("/login", response_model=LoginResponse)
 def login(body: LoginRequest, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == body.email.lower().strip()).first()
-    if not user:
-        user = User(name=body.name.strip(), email=body.email.lower().strip())
+    email = body.email.lower().strip()
+    user  = db.query(User).filter(User.email == email).first()
+
+    if user:
+        # Existing user — verify password
+        if not user.password_hash:
+            # Account created before passwords were added — set password now
+            user.password_hash = pwd.hash(body.password)
+            db.commit()
+        elif not pwd.verify(body.password, user.password_hash):
+            raise HTTPException(status_code=401, detail="Incorrect password")
+    else:
+        # New user — register
+        if not body.name.strip():
+            raise HTTPException(status_code=400, detail="Name is required for new accounts")
+        user = User(
+            name=body.name.strip(),
+            email=email,
+            password_hash=pwd.hash(body.password),
+        )
         db.add(user)
         db.commit()
         db.refresh(user)
+
     token = create_token(str(user.id))
     return LoginResponse(
         token=token,
