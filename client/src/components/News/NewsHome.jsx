@@ -37,6 +37,8 @@ export default function NewsHome() {
   const { addNote } = useNotes()
   const [saved, setSaved] = useState({})
 
+  const [lastFetched, setLastFetched] = useState(null)
+
   const fetchNews = async (source) => {
     setLoading(true)
     setError('')
@@ -67,6 +69,7 @@ export default function NewsHome() {
 
       if (!items || items.length === 0) throw new Error('No headlines found')
       setHeadlines(items)
+      setLastFetched(new Date())
     } catch (err) {
       setError(`Could not load headlines. Please try again later. (${err.message})`)
     } finally {
@@ -137,7 +140,14 @@ export default function NewsHome() {
           {/* Headlines */}
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem' }}>
-              <h2 style={{ fontSize: '1rem', fontWeight: 600, color: '#1e293b' }}>{activeSource.name}</h2>
+              <div>
+                <h2 style={{ fontSize: '1rem', fontWeight: 600, color: '#1e293b', marginBottom: '2px' }}>{activeSource.name}</h2>
+                {lastFetched && (
+                  <p style={{ fontSize: '0.7rem', color: '#94a3b8' }}>
+                    Fetched at {lastFetched.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })} · Articles update throughout the day
+                  </p>
+                )}
+              </div>
               <button onClick={() => fetchNews(activeSource)} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', padding: '0.4rem 0.6rem', border: '1px solid #e2e8f0', borderRadius: '6px', background: 'white', cursor: 'pointer', fontSize: '0.8rem', color: '#6366f1' }}>
                 <RefreshCw size={13} /> Refresh
               </button>
@@ -164,7 +174,7 @@ export default function NewsHome() {
                     )}
                     {item.pubDate && (
                       <p style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.4rem' }}>
-                        {new Date(item.pubDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                        {new Date(item.pubDate).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })}
                       </p>
                     )}
                   </div>
