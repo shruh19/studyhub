@@ -2,7 +2,8 @@ export const NEWS_SOURCES = [
   { id: 'pib', name: 'PIB (Press Information Bureau)', icon: '🏛️', color: '#1e40af', rssUrl: 'https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3' },
   { id: 'thehindu', name: 'The Hindu', icon: '📰', color: '#dc2626', rssUrl: 'https://www.thehindu.com/news/national/feeder/default.rss' },
   { id: 'indianexpress', name: 'Indian Express', icon: '📄', color: '#7c3aed', rssUrl: 'https://indianexpress.com/section/india/feed/' },
-  { id: 'deccanherald', name: 'Deccan Herald', icon: '📋', color: '#059669', rssUrl: 'https://www.deccanherald.com/rss-feed/national/feed.xml' },
+  { id: 'ndtv', name: 'NDTV India', icon: '📡', color: '#059669', rssUrl: 'https://feeds.feedburner.com/ndtvnews-india-news' },
+  { id: 'livemint', name: 'Live Mint', icon: '💹', color: '#0369a1', rssUrl: 'https://www.livemint.com/rss/news' },
   { id: 'businessstandard', name: 'Business Standard', icon: '💼', color: '#d97706', rssUrl: 'https://www.business-standard.com/rss/home_page_top_stories.rss' },
   { id: 'bbc', name: 'BBC India', icon: '🌐', color: '#dc2626', rssUrl: 'https://feeds.bbci.co.uk/news/world/asia/india/rss.xml' },
 ]
