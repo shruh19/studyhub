@@ -18,7 +18,8 @@ function colorFor(sections, name) {
 
 export default function NotesHome() {
   const { user, isPremium } = useAuth()
-  const { notes, sections, addNote, deleteNote, addSection, deleteSection, updateNote, totalWordCount, FREE_WORD_LIMIT } = useNotes(user?.id)
+  const notesHook = useNotes(user?.id)
+  const { notes, sections, addNote, deleteNote, addSection, deleteSection, updateNote, totalWordCount, FREE_WORD_LIMIT } = notesHook
   const [selectedNoteId, setSelectedNoteId] = useState(null)
   const [expandedFolders, setExpandedFolders] = useState({ __all__: true })
   const [showPricing, setShowPricing] = useState(false)
@@ -259,7 +260,7 @@ export default function NotesHome() {
       </div>
 
       {/* ── Editor panel ── */}
-      <EditorPane noteId={selectedNoteId} />
+      <EditorPane noteId={selectedNoteId} notesHook={notesHook} />
 
       {showPricing && <PricingModal wordsUsed={totalWordCount} onClose={() => setShowPricing(false)} />}
     </div>

@@ -10,9 +10,10 @@ import { useAuth } from '../../context/AuthContext'
 import { useShareCount } from '../../hooks/useShareCount'
 import PricingModal from '../Premium/PricingModal'
 
-export default function EditorPane({ noteId }) {
+export default function EditorPane({ noteId, notesHook }) {
   const { user, isPremium } = useAuth()
-  const { getNote, updateNote, totalWordCount, FREE_WORD_LIMIT, countWords } = useNotes(user?.id)
+  const ownHook = useNotes(user?.id)
+  const { getNote, updateNote, totalWordCount, FREE_WORD_LIMIT, countWords } = notesHook || ownHook
   const { shareCount, increment: incrementShare, FREE_SHARE_LIMIT } = useShareCount(user?.id)
   const [title, setTitle] = useState('')
   const [saved, setSaved] = useState(false)
