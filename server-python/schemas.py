@@ -1,4 +1,4 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional, List, Any
 from datetime import datetime
 
@@ -31,8 +31,7 @@ class SectionOut(BaseModel):
     name:       str
     created_at: datetime
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ── Notes ─────────────────────────────────────────────────────────────────────
@@ -60,8 +59,7 @@ class NoteOut(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 
@@ -94,8 +92,7 @@ class ChapterOut(BaseModel):
     created_at:       datetime
     updated_at:       datetime
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
 
 
 # ── Articles ──────────────────────────────────────────────────────────────────
@@ -136,5 +133,4 @@ class ArticleOut(BaseModel):
     created_at:     datetime
     updated_at:     datetime
 
-    class Config:
-        orm_mode = True
+    model_config = ConfigDict(from_attributes=True)
