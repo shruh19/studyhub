@@ -18,13 +18,14 @@ export function AuthProvider({ children }) {
   const [premiumData, setPremiumData] = useState(() => loadPremium(loadUser()?.id))
 
   const isPremium = isPremiumActive(premiumData)
+  const isAdmin   = user?.role === 'admin'
 
   const login = useCallback(async (name, email, password) => {
     try {
       const { token, user: apiUser } = await api.login(email, name, password)
 
       localStorage.setItem('studyhub_token', token)
-      const u = { id: apiUser.id, name: apiUser.name, email: apiUser.email, joinedAt: new Date().toISOString() }
+      const u = { id: apiUser.id, name: apiUser.name, email: apiUser.email, role: apiUser.role || 'user', joinedAt: new Date().toISOString() }
       localStorage.setItem('studyhub_user', JSON.stringify(u))
       setUser(u)
       setPremiumData(loadPremium(apiUser.id))
@@ -73,7 +74,7 @@ export function AuthProvider({ children }) {
 
   return (
     <AuthContext.Provider value={{
-      user, isPremium, premiumData, daysUntilExpiry,
+      user, isPremium, isAdmin, premiumData, daysUntilExpiry,
       login, logout, updateUser, activatePremium,
     }}>
       {children}

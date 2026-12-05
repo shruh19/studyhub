@@ -1,18 +1,19 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard, BookOpen, FileText, Newspaper,
-  Calendar, Bookmark, GraduationCap, X, Target, TrendingUp
+  Calendar, Bookmark, GraduationCap, X, Target, TrendingUp, LibraryBig
 } from 'lucide-react'
 
 const NAV_ITEMS = [
-  { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
-  { to: '/library', icon: BookOpen, label: 'Study Library' },
-  { to: '/preparation', icon: Target, label: 'Study Roadmap' },
-  { to: '/notes', icon: FileText, label: 'My Notes' },
-  { to: '/news', icon: Newspaper, label: 'Daily News' },
-  { to: '/current-affairs', icon: TrendingUp, label: 'Current Affairs' },
-  { to: '/planner', icon: Calendar, label: 'Study Planner' },
-  { to: '/bookmarks', icon: Bookmark, label: 'Bookmarks' },
+  { to: '/',               icon: LayoutDashboard, label: 'Dashboard' },
+  { to: '/library',        icon: BookOpen,        label: 'Study Library' },
+  { to: '/preparation',    icon: Target,          label: 'Study Roadmap' },
+  { to: '/pyq',            icon: LibraryBig,      label: 'PYQ Papers' },
+  { to: '/notes',          icon: FileText,        label: 'My Notes' },
+  { to: '/news',           icon: Newspaper,       label: 'Daily News' },
+  { to: '/current-affairs',icon: TrendingUp,      label: 'Current Affairs' },
+  { to: '/planner',        icon: Calendar,        label: 'Study Planner' },
+  { to: '/bookmarks',      icon: Bookmark,        label: 'Bookmarks' },
 ]
 
 export default function Sidebar({ open, onClose }) {

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { BookOpen, FileText, Newspaper, Calendar, Bookmark, Sparkles, ArrowRight } from 'lucide-react'
 import { usePageSEO } from '../hooks/usePageSEO'
+import AdSlot from './AdSlot'
 
 const MODULES = [
   {
@@ -140,6 +141,9 @@ export default function Dashboard() {
           </Link>
         ))}
       </div>
+
+      {/* Dashboard ad — replace slotId with your AdSense ad unit ID */}
+      <AdSlot slotId="XXXXXXXXXX" />
 
       <div
         style={{

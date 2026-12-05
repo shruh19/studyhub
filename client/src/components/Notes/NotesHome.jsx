@@ -37,7 +37,7 @@ export default function NotesHome() {
   const toggleFolder = (key) => setExpandedFolders(e => ({ ...e, [key]: !e[key] }))
 
   const handleNewNote = (folder = '') => {
-    if (!isPremium && totalWordCount >= FREE_WORD_LIMIT) { setShowPricing(true); return }
+    if (false && !isPremium && totalWordCount >= FREE_WORD_LIMIT) { setShowPricing(true); return }
     const id = addNote({ title: 'Untitled Note', content: '', subject: folder })
     setSelectedNoteId(id)
     setExpandedFolders(e => ({ ...e, [folder || '__all__']: true }))

@@ -21,12 +21,26 @@ async function req(method, path, token, body) {
 
 export const api = {
   login:          (email, name, password)  => req('POST', '/auth/login',   null,  { email, name, password }),
+
   getNotes:       (token)               => req('GET',  '/notes/',        token),
   createNote:     (token, note)         => req('POST', '/notes/',        token, note),
   updateNote:     (token, id, patch)    => req('PUT',  `/notes/${id}`,   token, patch),
   deleteNote:     (token, id)           => req('DELETE',`/notes/${id}`,  token),
   bulkImport:     (token, notes)        => req('POST', '/notes/bulk',    token, notes),
+
   getSections:    (token)               => req('GET',  '/sections/',     token),
   createSection:  (token, name)         => req('POST', '/sections/',     token, { name }),
   deleteSection:  (token, id)           => req('DELETE',`/sections/${id}`,token),
+
+  getArticles:    ()                    => req('GET',  '/articles/',     null),
+  getAllArticles:  (token)              => req('GET',  '/articles/all',  token),
+  createArticle:  (token, data)        => req('POST', '/articles/',     token, data),
+  updateArticle:  (token, id, data)    => req('PUT',  `/articles/${id}`,token, data),
+  deleteArticle:  (token, id)          => req('DELETE',`/articles/${id}`,token),
+
+  getPublishedChapters: (examId)            => req('GET',    `/chapters/?exam_id=${examId}`, null),
+  getPendingChapters:   (token)             => req('GET',    '/chapters/pending',            token),
+  submitChapter:        (token, data)       => req('POST',   '/chapters/',                   token, data),
+  updateChapterStatus:  (token, id, status) => req('PUT',    `/chapters/${id}/status`,       token, { status }),
+  adminDeleteChapter:   (token, id)         => req('DELETE', `/chapters/${id}`,              token),
 }

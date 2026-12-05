@@ -139,8 +139,8 @@ export default function EditorPane({ noteId, notesHook }) {
               {btn.label}
             </button>
           ))}
-          {isPremium && <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: '#7c3aed', fontWeight: 600 }}>✨ Unlimited</span>}
-          {!isPremium && FREE_WORD_LIMIT < Infinity && (
+          {false && isPremium && <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: '#7c3aed', fontWeight: 600 }}>✨ Unlimited</span>}
+          {false && !isPremium && FREE_WORD_LIMIT < Infinity && (
             <span style={{ marginLeft: 'auto', fontSize: '0.72rem', color: '#64748b' }}>{totalUsed.toLocaleString()} words</span>
           )}
         </div>

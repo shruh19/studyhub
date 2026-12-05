@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Plus, Trash2, Save, BookOpen, ChevronDown, ChevronUp } from 'lucide-react'
 import { useCustomChapters } from '../../hooks/useCustomChapters'
 import { useAuth } from '../../context/AuthContext'
+import { api } from '../../api/studyhubApi'
 import { API_BASE } from '../../config'
 import { EXAMS } from '../../data/kasContent'
 
@@ -25,6 +26,7 @@ export default function ChapterEditor() {
   const [subsections, setSubsections] = useState(existing?.subsections || [])
   const [expandedSubs, setExpandedSubs] = useState({})
   const [saved, setSaved] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
   const [showDelete, setShowDelete] = useState(false)
 
   const effectiveExamId = examId || existing?.examId
@@ -44,6 +46,24 @@ export default function ChapterEditor() {
     } else {
       const ch = addChapter({ examId: effectiveExamId, subjectId: effectiveSubjectId, title, content, keyPoints: cleanKP, previousYearQs: cleanQs, subsections: cleanSubs })
       chId = ch.id
+
+      // Submit to backend for admin review
+      const token = localStorage.getItem('studyhub_token')
+      if (token) {
+        api.submitChapter(token, {
+          exam_id: effectiveExamId,
+          subject_id: effectiveSubjectId,
+          title,
+          content,
+          key_points: cleanKP,
+          previous_year_qs: cleanQs,
+          subsections: cleanSubs,
+        }).then(() => {
+          setSubmitted(true)
+          setTimeout(() => setSubmitted(false), 5000)
+        }).catch(() => {})
+      }
+
       navigate(`/library/${effectiveExamId}/${effectiveSubjectId}/${ch.id}`)
     }
 
@@ -112,6 +132,16 @@ export default function ChapterEditor() {
       {subject && (
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '999px', padding: '0.3rem 0.9rem', marginBottom: '1.5rem', fontSize: '0.8rem', color: '#0369a1' }}>
           <BookOpen size={13} /> {exam?.name} · {subject.icon} {subject.name}
+        </div>
+      )}
+
+      {/* Submission success banner */}
+      {submitted && (
+        <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', padding: '0.85rem 1.1rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.875rem', color: '#065f46' }}>
+          <span style={{ fontSize: '1.1rem' }}>✅</span>
+          <div>
+            <strong>Chapter submitted for review!</strong> The admin will verify it and once published, it will appear in the Study Library for everyone.
+          </div>
         </div>
       )}
 

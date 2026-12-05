@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List, Any
 from datetime import datetime
 
 
@@ -14,6 +14,7 @@ class UserOut(BaseModel):
     id:    str
     name:  str
     email: str
+    role:  str = "user"
 
 class LoginResponse(BaseModel):
     token: str
@@ -58,6 +59,82 @@ class NoteOut(BaseModel):
     section_id: Optional[str]
     created_at: datetime
     updated_at: datetime
+
+    class Config:
+        orm_mode = True
+
+
+
+# ── Chapters ──────────────────────────────────────────────────────────────────
+
+class ChapterCreate(BaseModel):
+    exam_id:          str
+    subject_id:       str
+    title:            str
+    content:          str       = ""
+    key_points:       List[str] = []
+    previous_year_qs: List[str] = []
+    subsections:      List[Any] = []
+
+class ChapterStatusUpdate(BaseModel):
+    status: str  # "published" or "rejected"
+
+class ChapterOut(BaseModel):
+    id:               str
+    exam_id:          str
+    subject_id:       str
+    title:            str
+    content:          str
+    key_points:       List[str]
+    previous_year_qs: List[str]
+    subsections:      List[Any]
+    author_id:        str
+    author_name:      str
+    status:           str
+    created_at:       datetime
+    updated_at:       datetime
+
+    class Config:
+        orm_mode = True
+
+
+# ── Articles ──────────────────────────────────────────────────────────────────
+
+class ArticleCreate(BaseModel):
+    title:          str
+    date:           str
+    category:       str    = "General"
+    exam_type:      str    = "Both"
+    summary:        str    = ""
+    what_happened:  str    = ""
+    why_important:  str    = ""
+    exam_relevance: List[Any] = []
+    key_facts:      List[str] = []
+    practice_q:     Optional[Any] = None
+    source_name:    str    = ""
+    source_url:     str    = ""
+    status:         str    = "draft"
+
+class ArticleUpdate(ArticleCreate):
+    pass
+
+class ArticleOut(BaseModel):
+    id:             str
+    title:          str
+    date:           str
+    category:       str
+    exam_type:      str
+    summary:        str
+    what_happened:  str
+    why_important:  str
+    exam_relevance: List[Any]
+    key_facts:      List[str]
+    practice_q:     Optional[Any]
+    source_name:    str
+    source_url:     str
+    status:         str
+    created_at:     datetime
+    updated_at:     datetime
 
     class Config:
         orm_mode = True

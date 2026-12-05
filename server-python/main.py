@@ -5,8 +5,10 @@ from models import Base
 from routes.auth_routes     import router as auth_router
 from routes.notes_routes    import router as notes_router
 from routes.sections_routes import router as sections_router
+from routes.articles_routes import router as articles_router
+from routes.chapters_routes import router as chapters_router
+from routes.pyq_routes      import router as pyq_router
 
-# Create all tables on startup
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="StudyHub API", version="2.0.0")
@@ -21,6 +23,9 @@ app.add_middleware(
 app.include_router(auth_router,     prefix="/auth",     tags=["Auth"])
 app.include_router(notes_router,    prefix="/notes",    tags=["Notes"])
 app.include_router(sections_router, prefix="/sections", tags=["Sections"])
+app.include_router(articles_router, prefix="/articles", tags=["Articles"])
+app.include_router(chapters_router, prefix="/chapters", tags=["Chapters"])
+app.include_router(pyq_router,      prefix="/pyq",      tags=["PYQ"])
 
 
 @app.get("/")

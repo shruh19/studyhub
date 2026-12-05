@@ -18,11 +18,28 @@ import ArticleEditor from './components/CurrentAffairs/ArticleEditor'
 import AuthModal from './components/Auth/AuthModal'
 import PWAInstallBanner from './components/PWA/PWAInstallBanner'
 import UpdatePrompt from './components/PWA/UpdatePrompt'
+import PYQHome from './components/PYQ/PYQHome'
 import { useState, useEffect } from 'react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { initAnalytics, trackPage } from './analytics'
 
 initAnalytics()
+
+function AdminRoute({ children }) {
+  const { isAdmin } = useAuth()
+  if (!isAdmin) {
+    return (
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', background: '#f8fafc' }}>
+        <div style={{ textAlign: 'center', padding: '2rem' }}>
+          <div style={{ fontSize: '3rem', marginBottom: '0.75rem' }}>🔒</div>
+          <h2 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem' }}>Access Denied</h2>
+          <p style={{ color: '#64748b', fontSize: '0.875rem' }}>You don't have permission to view this page.</p>
+        </div>
+      </div>
+    )
+  }
+  return children
+}
 
 function PageTracker() {
   const location = useLocation()
@@ -56,9 +73,10 @@ function AppShell() {
             <Route path="/bookmarks" element={<BookmarksHome />} />
             <Route path="/current-affairs" element={<CurrentAffairsHome />} />
             <Route path="/current-affairs/:articleId" element={<ArticleView />} />
-            <Route path="/admin" element={<AdminPanel />} />
-            <Route path="/admin/current-affairs/new" element={<ArticleEditor />} />
-            <Route path="/admin/current-affairs/:articleId" element={<ArticleEditor />} />
+            <Route path="/pyq" element={<PYQHome />} />
+            <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />
+            <Route path="/admin/current-affairs/new" element={<AdminRoute><ArticleEditor /></AdminRoute>} />
+            <Route path="/admin/current-affairs/:articleId" element={<AdminRoute><ArticleEditor /></AdminRoute>} />
           </Routes>
         </main>
       </div>

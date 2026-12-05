@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useCurrentAffairs, CATEGORIES } from '../../hooks/useCurrentAffairs'
 import { usePageSEO } from '../../hooks/usePageSEO'
 import { TrendingUp } from 'lucide-react'
+import AdSlot from '../AdSlot'
 
 const EXAM_FILTERS = [
   { id: 'All', label: 'All Exams' },
@@ -113,7 +114,7 @@ export default function CurrentAffairsHome() {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-          {grouped.map(([date, articles]) => (
+          {grouped.map(([date, articles], idx) => (
             <div key={date}>
               {/* Date heading */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.9rem' }}>
@@ -157,6 +158,11 @@ export default function CurrentAffairsHome() {
                   )
                 })}
               </div>
+
+              {/* Ad after every 2nd date group — replace slotId with your AdSense ad unit ID */}
+              {(idx + 1) % 2 === 0 && (
+                <AdSlot slotId="XXXXXXXXXX" style={{ marginTop: '1.5rem' }} />
+              )}
             </div>
           ))}
         </div>

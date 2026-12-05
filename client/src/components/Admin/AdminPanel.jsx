@@ -1,9 +1,11 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Shield, RefreshCw, Trash2, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X, BarChart2, ExternalLink, Plus, Pencil } from 'lucide-react'
+import { Shield, RefreshCw, Trash2, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X, BarChart2, ExternalLink, Plus, Pencil, CheckCircle, XCircle } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
 import { API_BASE } from '../../config'
 import { useCurrentAffairs } from '../../hooks/useCurrentAffairs'
+import { useAuth } from '../../context/AuthContext'
+import { api } from '../../api/studyhubApi'
 
 const BASE = `${API_BASE}/api/admin`
 const GA_ID = import.meta.env.VITE_GA_ID
@@ -26,6 +28,8 @@ const ACTION_COLORS = {
 }
 
 export default function AdminPanel() {
+  const { user } = useAuth()
+  // Auto-authenticate admins — no password prompt needed
   const [token, setToken] = useState(() => sessionStorage.getItem('admin_token') || '')
   const [input, setInput] = useState('')
   const [authError, setAuthError] = useState('')
@@ -37,10 +41,14 @@ export default function AdminPanel() {
   const [search, setSearch] = useState('')
   const [filterAction, setFilterAction] = useState('all')
   const [deleting, setDeleting] = useState(null)
+  const [pendingChapters, setPendingChapters] = useState([])
+  const [pendingLoading, setPendingLoading] = useState(false)
+  const [actioningChapter, setActioningChapter] = useState(null)
+  const [expandedPending, setExpandedPending] = useState(null)
   const navigate = useNavigate()
-  const { articles, deleteArticle } = useCurrentAffairs()
+  const { articles, deleteArticle } = useCurrentAffairs({ adminMode: true })
 
-  const isAuthed = Boolean(token)
+  const isAuthed = Boolean(token) || user?.role === 'admin'
 
   const fetchData = useCallback(async (t) => {
     setLoading(true)
@@ -51,13 +59,29 @@ export default function AdminPanel() {
         fetch(`${BASE}/stats`, { headers }),
       ])
       if (chapRes.status === 401) { setToken(''); sessionStorage.removeItem('admin_token'); setAuthError('Wrong password.'); setLoading(false); return }
-      setEntries(await chapRes.json())
-      setStats(await statsRes.json())
+      const chapData  = await chapRes.json().catch(() => [])
+      const statsData = await statsRes.json().catch(() => null)
+      setEntries(Array.isArray(chapData) ? chapData : [])
+      setStats(statsData && !statsData.detail ? statsData : null)
     } catch { /* server offline */ }
     setLoading(false)
   }, [])
 
   useEffect(() => { if (isAuthed) fetchData(token) }, [isAuthed, token, fetchData])
+
+  const loadPendingChapters = useCallback(async () => {
+    if (!isAuthed) return
+    setPendingLoading(true)
+    const t = token || localStorage.getItem('studyhub_token')
+    api.getPendingChapters(t)
+      .then(data => setPendingChapters(Array.isArray(data) ? data : []))
+      .catch(() => setPendingChapters([]))
+      .finally(() => setPendingLoading(false))
+  }, [isAuthed, token])
+
+  useEffect(() => {
+    if (activeTab === 'pending-chapters') loadPendingChapters()
+  }, [activeTab, loadPendingChapters])
 
   const handleLogin = () => {
     if (!input.trim()) return
@@ -72,6 +96,15 @@ export default function AdminPanel() {
     await fetch(`${BASE}/chapters/${id}`, { method: 'DELETE', headers: { 'x-admin-token': token } })
     setEntries(prev => prev.filter(e => e.chapterId !== id && e.id !== id))
     setDeleting(null)
+  }
+
+  const handleChapterAction = async (id, status) => {
+    setActioningChapter(id)
+    const t = token || localStorage.getItem('studyhub_token')
+    api.updateChapterStatus(t, id, status)
+      .then(() => setPendingChapters(prev => prev.filter(c => c.id !== id)))
+      .catch(() => {})
+      .finally(() => setActioningChapter(null))
   }
 
   if (!isAuthed) {
@@ -149,9 +182,10 @@ export default function AdminPanel() {
       </div>
 
       {/* Admin Tabs */}
-      <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.5rem', background: '#f1f5f9', borderRadius: '10px', padding: '4px', width: 'fit-content' }}>
+      <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.5rem', background: '#f1f5f9', borderRadius: '10px', padding: '4px', width: 'fit-content', flexWrap: 'wrap' }}>
         {[
-          { id: 'chapters', label: 'Chapters', icon: BookOpen },
+          { id: 'chapters', label: 'Activity Log', icon: BookOpen },
+          { id: 'pending-chapters', label: pendingChapters.length > 0 ? `Pending Chapters (${pendingChapters.length})` : 'Pending Chapters', icon: CheckCircle },
           { id: 'current-affairs', label: 'Current Affairs', icon: TrendingUp },
           { id: 'analytics', label: 'Analytics', icon: BarChart2 },
         ].map(tab => (
@@ -160,6 +194,121 @@ export default function AdminPanel() {
           </button>
         ))}
       </div>
+
+      {/* Pending Chapters Tab */}
+      {activeTab === 'pending-chapters' && (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              {pendingChapters.length} chapter{pendingChapters.length !== 1 ? 's' : ''} waiting for review
+            </span>
+            <button onClick={loadPendingChapters} disabled={pendingLoading} style={{ padding: '0.5rem 0.9rem', border: '1px solid #e2e8f0', borderRadius: '8px', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', color: '#475569' }}>
+              <RefreshCw size={14} style={{ animation: pendingLoading ? 'spin 1s linear infinite' : 'none' }} /> Refresh
+            </button>
+          </div>
+
+          <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+            {pendingLoading && (
+              <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>Loading…</div>
+            )}
+            {!pendingLoading && pendingChapters.length === 0 && (
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
+                <CheckCircle size={32} style={{ opacity: 0.3, marginBottom: '0.75rem', display: 'block', margin: '0 auto 0.75rem' }} />
+                <p style={{ fontSize: '0.875rem' }}>No chapters pending review.</p>
+              </div>
+            )}
+            {pendingChapters.map((ch, i) => {
+              const examLabel = EXAMS.find(e => e.id === ch.exam_id)?.name || ch.exam_id
+              const subjectLabel = (() => {
+                for (const exam of EXAMS) {
+                  const sub = exam.data.subjects.find(s => s.id === ch.subject_id)
+                  if (sub) return sub.name
+                }
+                return ch.subject_id
+              })()
+              const isActioning = actioningChapter === ch.id
+              const isExp = expandedPending === ch.id
+              return (
+                <div key={ch.id} style={{ borderBottom: i < pendingChapters.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                  {/* Summary row */}
+                  <div
+                    style={{ padding: '1rem 1.1rem', display: 'flex', gap: '1rem', alignItems: 'flex-start', cursor: 'pointer', transition: 'background 0.1s' }}
+                    onMouseEnter={e => e.currentTarget.style.background = '#fafbff'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    onClick={() => setExpandedPending(isExp ? null : ch.id)}
+                  >
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '3px' }}>
+                        <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{ch.title}</span>
+                        {isExp ? <ChevronUp size={14} color="#94a3b8" style={{ flexShrink: 0 }} /> : <ChevronDown size={14} color="#94a3b8" style={{ flexShrink: 0 }} />}
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', fontSize: '0.78rem', color: '#64748b' }}>
+                        <span>by <strong>{ch.author_name}</strong></span>
+                        <span style={{ color: '#cbd5e1' }}>·</span>
+                        <span>{examLabel} › {subjectLabel}</span>
+                        <span style={{ color: '#cbd5e1' }}>·</span>
+                        <span>{new Date(ch.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                        {ch.key_points?.length > 0 && <span style={{ color: '#94a3b8' }}>· {ch.key_points.length} key points</span>}
+                        {ch.content && <span style={{ color: '#94a3b8' }}>· {ch.content.length} chars</span>}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
+                      <button
+                        onClick={() => handleChapterAction(ch.id, 'published')}
+                        disabled={isActioning}
+                        style={{ padding: '0.45rem 0.9rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', cursor: isActioning ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.82rem', color: '#16a34a', fontWeight: 600 }}
+                      >
+                        <CheckCircle size={14} /> {isActioning ? '…' : 'Publish'}
+                      </button>
+                      <button
+                        onClick={() => handleChapterAction(ch.id, 'rejected')}
+                        disabled={isActioning}
+                        style={{ padding: '0.45rem 0.9rem', background: 'white', border: '1px solid #fca5a5', borderRadius: '8px', cursor: isActioning ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.82rem', color: '#dc2626', fontWeight: 600 }}
+                      >
+                        <XCircle size={14} /> {isActioning ? '…' : 'Reject'}
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Expanded detail */}
+                  {isExp && (
+                    <div style={{ padding: '0 1.1rem 1.1rem', background: '#fafbff', borderTop: '1px solid #f1f5f9' }}>
+                      <div style={{ display: 'grid', gridTemplateColumns: ch.content ? '1fr 1fr' : '1fr', gap: '1rem', marginTop: '0.75rem' }}>
+                        {ch.key_points?.filter(k => k.trim()).length > 0 && (
+                          <div>
+                            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>⭐ Key Points</h4>
+                            <ul style={{ paddingLeft: '1.1rem', margin: 0 }}>
+                              {ch.key_points.filter(k => k.trim()).map((kp, j) => (
+                                <li key={j} style={{ fontSize: '0.82rem', color: '#374151', marginBottom: '0.25rem' }}>{kp}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {ch.content && (
+                          <div>
+                            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>📄 Content</h4>
+                            <pre style={{ background: '#f1f5f9', borderRadius: '6px', padding: '0.65rem 0.8rem', fontSize: '0.78rem', color: '#374151', whiteSpace: 'pre-wrap', wordBreak: 'break-word', margin: 0, fontFamily: 'inherit', maxHeight: '200px', overflowY: 'auto' }}>
+                              {ch.content.length > 500 ? ch.content.slice(0, 500) + '\n…' : ch.content}
+                            </pre>
+                          </div>
+                        )}
+                        {ch.previous_year_qs?.filter(q => q.trim()).length > 0 && (
+                          <div style={{ gridColumn: '1 / -1' }}>
+                            <h4 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>📋 Previous Year Questions</h4>
+                            {ch.previous_year_qs.filter(q => q.trim()).map((q, j) => (
+                              <p key={j} style={{ fontSize: '0.82rem', color: '#374151', marginBottom: '0.25rem' }}>{j + 1}. {q}</p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Current Affairs Tab */}
       {activeTab === 'current-affairs' && (

@@ -5,9 +5,7 @@ import { ChevronRight, BookOpen, Plus, Pencil, Users, Search, X } from 'lucide-r
 import { useCustomChapters } from '../../hooks/useCustomChapters'
 import { useAuth } from '../../context/AuthContext'
 import { usePageSEO } from '../../hooks/usePageSEO'
-import { API_BASE } from '../../config'
-
-const BASE = `${API_BASE}/api/community`
+import { api } from '../../api/studyhubApi'
 
 function rankChapters(items, query) {
   if (!query.trim()) return items
@@ -47,9 +45,18 @@ export default function LibraryHome() {
   })
 
   useEffect(() => {
-    fetch(`${BASE}/chapters?examId=${selectedExam.id}`)
-      .then(r => r.ok ? r.json() : [])
-      .then(setCommunityChapters)
+    api.getPublishedChapters(selectedExam.id)
+      .then(data => {
+        // Normalize snake_case API fields to camelCase for the UI
+        const normalized = (Array.isArray(data) ? data : []).map(c => ({
+          ...c,
+          examId:     c.exam_id,
+          subjectId:  c.subject_id,
+          keyPoints:  c.key_points,
+          authorName: c.author_name,
+        }))
+        setCommunityChapters(normalized)
+      })
       .catch(() => setCommunityChapters([]))
   }, [selectedExam.id])
 

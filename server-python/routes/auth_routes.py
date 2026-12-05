@@ -39,5 +39,5 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
     token = create_token(str(user.id))
     return LoginResponse(
         token=token,
-        user=UserOut(id=str(user.id), name=user.name, email=user.email),
+        user=UserOut(id=str(user.id), name=user.name, email=user.email, role=user.role),
     )

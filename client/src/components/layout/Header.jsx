@@ -148,7 +148,8 @@ export default function Header({ onMenuClick }) {
       </form>
 
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        {isPremium && (
+        {/* Premium badge hidden for now */}
+        {false && isPremium && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '999px', padding: '0.25rem 0.75rem', fontSize: '0.75rem', fontWeight: 700, color: '#7c3aed' }}>
             <Sparkles size={12} /> Premium
           </div>
