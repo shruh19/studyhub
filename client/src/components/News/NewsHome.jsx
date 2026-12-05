@@ -5,6 +5,24 @@ import { useNotes } from '../../hooks/useNotes'
 import { usePageSEO } from '../../hooks/usePageSEO'
 
 const RSS2JSON = 'https://api.rss2json.com/v1/api.json?rss_url='
+const CORS_PROXY = 'https://api.allorigins.win/get?url='
+
+function parseRssXml(xmlString) {
+  const parser = new DOMParser()
+  const xml = parser.parseFromString(xmlString, 'text/xml')
+  const items = [...xml.querySelectorAll('item')].slice(0, 15)
+  return items.map(item => {
+    const getText = (tag) => item.querySelector(tag)?.textContent?.trim() || ''
+    const link = getText('link') || item.querySelector('link')?.getAttribute('href') || ''
+    const description = getText('description') || getText('summary') || getText('content')
+    return {
+      title: getText('title'),
+      link,
+      pubDate: getText('pubDate') || getText('published') || getText('updated'),
+      summary: description.replace(/<[^>]*>/g, '').slice(0, 300),
+    }
+  }).filter(item => item.title)
+}
 
 export default function NewsHome() {
   usePageSEO({
@@ -24,15 +42,30 @@ export default function NewsHome() {
     setError('')
     setHeadlines([])
     try {
-      const res = await fetch(`${RSS2JSON}${encodeURIComponent(source.rssUrl)}&count=15`)
-      const data = await res.json()
-      if (data.status !== 'ok') throw new Error(data.message || 'Failed to fetch')
-      const items = (data.items || []).map(item => ({
-        title: item.title,
-        link: item.link,
-        pubDate: item.pubDate,
-        summary: item.description?.replace(/<[^>]*>/g, '').slice(0, 300) || '',
-      }))
+      // Try rss2json first
+      let items = null
+      try {
+        const res = await fetch(`${RSS2JSON}${encodeURIComponent(source.rssUrl)}&count=15`)
+        const data = await res.json()
+        if (data.status === 'ok' && data.items?.length) {
+          items = data.items.map(item => ({
+            title: item.title,
+            link: item.link,
+            pubDate: item.pubDate,
+            summary: item.description?.replace(/<[^>]*>/g, '').slice(0, 300) || '',
+          }))
+        }
+      } catch { /* fall through to CORS proxy */ }
+
+      // Fallback: fetch RSS directly via CORS proxy and parse XML
+      if (!items) {
+        const res = await fetch(`${CORS_PROXY}${encodeURIComponent(source.rssUrl)}`)
+        const data = await res.json()
+        if (!data.contents) throw new Error('Could not fetch feed')
+        items = parseRssXml(data.contents)
+      }
+
+      if (!items || items.length === 0) throw new Error('No headlines found')
       setHeadlines(items)
     } catch (err) {
       setError(`Could not load headlines. Please try again later. (${err.message})`)
