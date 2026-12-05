@@ -4,207 +4,261 @@ import { useAuth } from '../../context/AuthContext'
 import { usePageSEO } from '../../hooks/usePageSEO'
 import EditorPane from './EditorPane'
 import PricingModal from '../Premium/PricingModal'
-import { FileText } from 'lucide-react'
+import { FolderOpen, Folder, FileText, Plus, Trash2, ChevronDown, ChevronRight, Edit2, Check, X } from 'lucide-react'
 
-// OneNote-style section tab colors
-const TAB_COLORS = [
-  '#2e7d32', '#c2185b', '#6a1b9a', '#1565c0', '#546e7a',
-  '#0277bd', '#f9a825', '#78909c', '#1976d2', '#ad1457',
-  '#e65100', '#00838f', '#37474f', '#827717', '#b71c1c',
-  '#4e342e', '#558b2f', '#4527a0',
+const FOLDER_COLORS = [
+  '#1565c0','#2e7d32','#c62828','#6a1b9a','#e65100',
+  '#00695c','#4527a0','#ad1457','#558b2f','#4e342e',
 ]
 
-function colorFor(sections, sec) {
-  const i = sections.indexOf(sec)
-  return TAB_COLORS[i >= 0 ? i % TAB_COLORS.length : 0]
-}
-
-function formatPageDate(iso) {
-  const d = new Date(iso)
-  const now = new Date()
-  const diff = now - d
-  if (diff < 60000) return 'Just now'
-  if (diff < 3600000) return `${Math.floor(diff / 60000)}m ago`
-  if (diff < 86400000) return `${Math.floor(diff / 3600000)}h ago`
-  return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+function colorFor(sections, name) {
+  const i = sections.indexOf(name)
+  return FOLDER_COLORS[i >= 0 ? i % FOLDER_COLORS.length : 0]
 }
 
 export default function NotesHome() {
   const { user, isPremium } = useAuth()
-  const { notes, sections, addNote, deleteNote, addSection, deleteSection, totalWordCount, FREE_WORD_LIMIT } = useNotes(user?.id)
-  const [activeSection, setActiveSection] = useState('all')
+  const { notes, sections, addNote, deleteNote, addSection, deleteSection, updateNote, totalWordCount, FREE_WORD_LIMIT } = useNotes(user?.id)
   const [selectedNoteId, setSelectedNoteId] = useState(null)
-  const [addingSection, setAddingSection] = useState(false)
-  const [newSectionName, setNewSectionName] = useState('')
+  const [expandedFolders, setExpandedFolders] = useState({ __all__: true })
   const [showPricing, setShowPricing] = useState(false)
+  const [addingFolder, setAddingFolder] = useState(false)
+  const [newFolderName, setNewFolderName] = useState('')
+  const [renamingFolder, setRenamingFolder] = useState(null)
+  const [renameName, setRenameName] = useState('')
 
-  usePageSEO({
-    title: 'My Study Notes',
-    description: 'Your personal KAS and IAS study notes — organised by sections like Microsoft OneNote.',
-  })
+  usePageSEO({ title: 'My Study Notes', description: 'Your personal KAS and IAS study notes.' })
 
-  const pages = useMemo(() => {
-    const base = activeSection === 'all' ? notes : notes.filter(n => n.subject === activeSection)
-    return [...base].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
-  }, [notes, activeSection])
+  const unsorted = useMemo(() => notes.filter(n => !n.subject), [notes])
+  const notesInFolder = (folder) => notes.filter(n => n.subject === folder)
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
 
-  const handleNewPage = () => {
+  const toggleFolder = (key) => setExpandedFolders(e => ({ ...e, [key]: !e[key] }))
+
+  const handleNewNote = (folder = '') => {
     if (!isPremium && totalWordCount >= FREE_WORD_LIMIT) { setShowPricing(true); return }
-    const id = addNote({ title: 'Untitled Page', content: '', subject: activeSection === 'all' ? '' : activeSection })
+    const id = addNote({ title: 'Untitled Note', content: '', subject: folder })
     setSelectedNoteId(id)
+    setExpandedFolders(e => ({ ...e, [folder || '__all__']: true }))
   }
 
-  const handleAddSection = () => {
-    if (!newSectionName.trim()) return
-    addSection(newSectionName.trim())
-    setActiveSection(newSectionName.trim())
-    setNewSectionName('')
-    setAddingSection(false)
+  const handleAddFolder = () => {
+    if (!newFolderName.trim()) return
+    addSection(newFolderName.trim())
+    setExpandedFolders(e => ({ ...e, [newFolderName.trim()]: true }))
+    setNewFolderName('')
+    setAddingFolder(false)
   }
 
-  const handleDeleteSection = (e, sec) => {
+  const handleDeleteFolder = (folder) => {
+    if (!window.confirm(`Delete folder "${folder}"? Notes inside will move to Unsorted.`)) return
+    deleteSection(folder)
+    if (notes.find(n => n.id === selectedNoteId)?.subject === folder) setSelectedNoteId(null)
+  }
+
+  const handleRenameFolder = (folder) => {
+    if (!renameName.trim() || renameName === folder) { setRenamingFolder(null); return }
+    // move all notes to new folder name
+    notes.filter(n => n.subject === folder).forEach(n => updateNote(n.id, { subject: renameName.trim() }))
+    addSection(renameName.trim())
+    deleteSection(folder)
+    setRenamingFolder(null)
+  }
+
+  const handleDeleteNote = (e, id) => {
     e.stopPropagation()
-    if (!window.confirm(`Delete section "${sec}"? Notes inside will move to All Notes.`)) return
-    deleteSection(sec)
-    if (activeSection === sec) setActiveSection('all')
-    if (selectedNoteId && notes.find(n => n.id === selectedNoteId)?.subject === sec) setSelectedNoteId(null)
+    if (!window.confirm('Delete this note?')) return
+    deleteNote(id)
+    if (selectedNoteId === id) setSelectedNoteId(null)
   }
 
-  const sectionStyle = (isActive) => ({
-    display: 'flex', alignItems: 'center', padding: '7px 12px 7px 0',
-    cursor: 'pointer', background: isActive ? '#e8e8e8' : 'transparent',
-    borderRadius: '0 4px 4px 0', marginBottom: '1px',
-    position: 'relative',
-  })
+  const isExpanded = (key) => expandedFolders[key] !== false
 
-  const pageStyle = (isActive) => ({
-    padding: '8px 12px', cursor: 'pointer',
-    background: isActive ? '#e8e8e8' : 'transparent',
-    borderBottom: '1px solid #f0f0f0',
-  })
+  const noteItem = (note) => (
+    <div
+      key={note.id}
+      onClick={() => setSelectedNoteId(note.id)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: '0.4rem',
+        padding: '5px 8px 5px 28px', cursor: 'pointer', borderRadius: '5px',
+        background: selectedNoteId === note.id ? '#e8f0fe' : 'transparent',
+        marginBottom: '1px',
+      }}
+      onMouseEnter={e => { if (selectedNoteId !== note.id) e.currentTarget.style.background = '#f1f3f4' }}
+      onMouseLeave={e => { if (selectedNoteId !== note.id) e.currentTarget.style.background = 'transparent' }}
+    >
+      <FileText size={13} color={selectedNoteId === note.id ? '#1a73e8' : '#5f6368'} style={{ flexShrink: 0 }} />
+      <span style={{ flex: 1, fontSize: '0.82rem', color: selectedNoteId === note.id ? '#1a73e8' : '#3c4043', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: selectedNoteId === note.id ? 600 : 400 }}>
+        {note.title || 'Untitled Note'}
+      </span>
+      <button
+        onClick={(e) => handleDeleteNote(e, note.id)}
+        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dadce0', padding: '2px', display: 'flex', flexShrink: 0, opacity: 0 }}
+        className="note-del"
+        onMouseEnter={e => { e.currentTarget.style.color = '#ea4335'; e.currentTarget.style.opacity = 1 }}
+        onMouseLeave={e => { e.currentTarget.style.opacity = 0 }}
+      >
+        <Trash2 size={11} />
+      </button>
+    </div>
+  )
 
   return (
     <div style={{ display: 'flex', height: '100%' }}>
 
-      {/* ── Column 1: Sections ── */}
-      <div style={{ width: '200px', minWidth: '200px', background: 'white', borderRight: '1px solid #d4d4d4', display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-        <div style={{ flex: 1, overflowY: 'auto', paddingTop: '8px' }}>
+      {/* ── Folder tree sidebar ── */}
+      <div style={{ width: '260px', minWidth: '260px', background: '#f8f9fa', borderRight: '1px solid #e0e0e0', display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
+
+        {/* Header */}
+        <div style={{ padding: '12px 12px 8px', borderBottom: '1px solid #e0e0e0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#5f6368', textTransform: 'uppercase', letterSpacing: '0.05em' }}>My Notes</span>
+          <div style={{ display: 'flex', gap: '4px' }}>
+            <button
+              onClick={() => handleNewNote('')}
+              title="New note"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#1a73e8', padding: '3px', display: 'flex', borderRadius: '4px' }}
+              onMouseEnter={e => e.currentTarget.style.background = '#e8f0fe'}
+              onMouseLeave={e => e.currentTarget.style.background = 'none'}
+            >
+              <FileText size={15} />
+            </button>
+            <button
+              onClick={() => { setAddingFolder(true); setNewFolderName('') }}
+              title="New folder"
+              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#1a73e8', padding: '3px', display: 'flex', borderRadius: '4px' }}
+              onMouseEnter={e => e.currentTarget.style.background = '#e8f0fe'}
+              onMouseLeave={e => e.currentTarget.style.background = 'none'}
+            >
+              <FolderOpen size={15} />
+            </button>
+          </div>
+        </div>
+
+        {/* New folder input */}
+        {addingFolder && (
+          <div style={{ padding: '6px 10px', borderBottom: '1px solid #e0e0e0', display: 'flex', gap: '4px' }}>
+            <input
+              autoFocus value={newFolderName}
+              onChange={e => setNewFolderName(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') handleAddFolder(); if (e.key === 'Escape') setAddingFolder(false) }}
+              placeholder="Folder name…"
+              style={{ flex: 1, padding: '4px 7px', border: '1px solid #1a73e8', borderRadius: '4px', fontSize: '0.8rem', outline: 'none', background: 'white' }}
+            />
+            <button onClick={handleAddFolder} style={{ background: '#1a73e8', border: 'none', borderRadius: '4px', cursor: 'pointer', color: 'white', padding: '0 7px', display: 'flex', alignItems: 'center' }}>
+              <Check size={13} />
+            </button>
+            <button onClick={() => setAddingFolder(false)} style={{ background: '#f1f3f4', border: 'none', borderRadius: '4px', cursor: 'pointer', color: '#5f6368', padding: '0 7px', display: 'flex', alignItems: 'center' }}>
+              <X size={13} />
+            </button>
+          </div>
+        )}
+
+        {/* Tree */}
+        <div style={{ flex: 1, overflowY: 'auto', padding: '6px 8px' }}>
 
           {/* All Notes */}
-          <div
-            onClick={() => { setActiveSection('all'); setSelectedNoteId(null) }}
-            style={sectionStyle(activeSection === 'all')}
-          >
-            <div style={{ width: '6px', height: '28px', background: '#5b5b5b', borderRadius: '0 2px 2px 0', marginRight: '10px', flexShrink: 0 }} />
-            <span style={{ fontSize: '0.875rem', color: '#1a1a1a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, fontWeight: activeSection === 'all' ? 600 : 400 }}>All Notes</span>
+          <div>
+            <div
+              onClick={() => toggleFolder('__all__')}
+              style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 6px', borderRadius: '5px', cursor: 'pointer', marginBottom: '2px' }}
+              onMouseEnter={e => e.currentTarget.style.background = '#e8eaed'}
+              onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+            >
+              {isExpanded('__all__') ? <ChevronDown size={13} color="#5f6368" /> : <ChevronRight size={13} color="#5f6368" />}
+              <FileText size={14} color="#5f6368" />
+              <span style={{ fontSize: '0.84rem', fontWeight: 600, color: '#3c4043', flex: 1 }}>All Notes</span>
+              <span style={{ fontSize: '0.7rem', color: '#9aa0a6', background: '#e8eaed', borderRadius: '999px', padding: '1px 6px' }}>{notes.length}</span>
+            </div>
+            {isExpanded('__all__') && (
+              <div style={{ marginBottom: '4px' }}>
+                {[...notes].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt)).map(noteItem)}
+                <div
+                  onClick={() => handleNewNote('')}
+                  style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '4px 8px 4px 28px', cursor: 'pointer', color: '#1a73e8', fontSize: '0.78rem', borderRadius: '5px' }}
+                  onMouseEnter={e => e.currentTarget.style.background = '#e8f0fe'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  <Plus size={12} /> New note
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Named sections */}
-          {sections.map(sec => (
-            <div
-              key={sec}
-              onClick={() => { setActiveSection(sec); setSelectedNoteId(null) }}
-              style={sectionStyle(activeSection === sec)}
-              onMouseEnter={e => { if (activeSection !== sec) e.currentTarget.style.background = '#f5f5f5' }}
-              onMouseLeave={e => { if (activeSection !== sec) e.currentTarget.style.background = 'transparent' }}
-            >
-              <div style={{ width: '6px', height: '28px', background: colorFor(sections, sec), borderRadius: '0 2px 2px 0', marginRight: '10px', flexShrink: 0 }} />
-              <span style={{ fontSize: '0.875rem', color: '#1a1a1a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', flex: 1, fontWeight: activeSection === sec ? 600 : 400 }}>{sec}</span>
-              <button
-                onClick={(e) => handleDeleteSection(e, sec)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#d0d0d0', padding: '2px 8px 2px 2px', fontSize: '0.75rem', display: 'none', flexShrink: 0 }}
-                className="del-btn"
-              >×</button>
-            </div>
-          ))}
-        </div>
+          {/* Divider */}
+          {sections.length > 0 && <div style={{ height: '1px', background: '#e0e0e0', margin: '4px 0' }} />}
 
-        {/* Add section */}
-        <div style={{ borderTop: '1px solid #e8e8e8', padding: '8px 12px' }}>
-          {addingSection ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-              <input
-                autoFocus value={newSectionName}
-                onChange={e => setNewSectionName(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter') handleAddSection(); if (e.key === 'Escape') setAddingSection(false) }}
-                placeholder="Section name…"
-                style={{ width: '100%', padding: '4px 7px', border: '1px solid #6366f1', borderRadius: '4px', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box' }}
-              />
-              <div style={{ display: 'flex', gap: '4px' }}>
-                <button onClick={handleAddSection} style={{ flex: 1, padding: '3px', background: '#6366f1', color: 'white', border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem' }}>OK</button>
-                <button onClick={() => setAddingSection(false)} style={{ flex: 1, padding: '3px', background: '#f1f1f1', border: 'none', borderRadius: '3px', cursor: 'pointer', fontSize: '0.75rem' }}>Cancel</button>
+          {/* Folders */}
+          {sections.map(folder => {
+            const folderNotes = notesInFolder(folder)
+            const expanded = isExpanded(folder)
+            const color = colorFor(sections, folder)
+            const isRenaming = renamingFolder === folder
+
+            return (
+              <div key={folder} style={{ marginBottom: '2px' }}>
+                {/* Folder row */}
+                <div
+                  style={{ display: 'flex', alignItems: 'center', gap: '5px', padding: '5px 6px', borderRadius: '5px', cursor: 'pointer' }}
+                  onClick={() => !isRenaming && toggleFolder(folder)}
+                  onMouseEnter={e => e.currentTarget.style.background = '#e8eaed'}
+                  onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                >
+                  {expanded ? <ChevronDown size={13} color="#5f6368" /> : <ChevronRight size={13} color="#5f6368" />}
+                  {expanded
+                    ? <FolderOpen size={14} color={color} />
+                    : <Folder size={14} color={color} />
+                  }
+
+                  {isRenaming ? (
+                    <input
+                      autoFocus value={renameName}
+                      onChange={e => setRenameName(e.target.value)}
+                      onClick={e => e.stopPropagation()}
+                      onKeyDown={e => { e.stopPropagation(); if (e.key === 'Enter') handleRenameFolder(folder); if (e.key === 'Escape') setRenamingFolder(null) }}
+                      style={{ flex: 1, border: '1px solid #1a73e8', borderRadius: '3px', padding: '1px 5px', fontSize: '0.82rem', outline: 'none' }}
+                    />
+                  ) : (
+                    <span style={{ flex: 1, fontSize: '0.84rem', fontWeight: 600, color: '#3c4043', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{folder}</span>
+                  )}
+
+                  {!isRenaming && (
+                    <>
+                      <span style={{ fontSize: '0.7rem', color: '#9aa0a6', background: '#e8eaed', borderRadius: '999px', padding: '1px 6px', flexShrink: 0 }}>{folderNotes.length}</span>
+                      <button onClick={e => { e.stopPropagation(); setRenamingFolder(folder); setRenameName(folder) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dadce0', padding: '2px', display: 'flex' }}
+                        onMouseEnter={e => { e.stopPropagation(); e.currentTarget.style.color = '#5f6368' }}
+                        onMouseLeave={e => { e.currentTarget.style.color = '#dadce0' }}>
+                        <Edit2 size={11} />
+                      </button>
+                      <button onClick={e => { e.stopPropagation(); handleDeleteFolder(folder) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dadce0', padding: '2px', display: 'flex' }}
+                        onMouseEnter={e => { e.stopPropagation(); e.currentTarget.style.color = '#ea4335' }}
+                        onMouseLeave={e => { e.currentTarget.style.color = '#dadce0' }}>
+                        <Trash2 size={11} />
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                {/* Notes inside folder */}
+                {expanded && (
+                  <div>
+                    {folderNotes.map(noteItem)}
+                    <div
+                      onClick={() => handleNewNote(folder)}
+                      style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '4px 8px 4px 28px', cursor: 'pointer', color: '#1a73e8', fontSize: '0.78rem', borderRadius: '5px' }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#e8f0fe'}
+                      onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+                    >
+                      <Plus size={12} /> New note
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
-          ) : (
-            <button
-              onClick={() => { setAddingSection(true); setNewSectionName('') }}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#7c3aed', fontSize: '0.82rem', fontWeight: 500, padding: 0, textAlign: 'left' }}
-            >
-              + Add section
-            </button>
-          )}
+            )
+          })}
         </div>
       </div>
 
-      {/* ── Column 2: Pages ── */}
-      <div style={{ width: '210px', minWidth: '210px', background: '#fafafa', borderRight: '1px solid #d4d4d4', display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
-        {/* Section header */}
-        <div style={{ padding: '10px 12px 8px', borderBottom: '1px solid #e8e8e8', display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {activeSection !== 'all' && (
-            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: colorFor(sections, activeSection), flexShrink: 0 }} />
-          )}
-          <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#555', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {activeSection === 'all' ? 'All Notes' : activeSection}
-          </span>
-        </div>
-
-        {/* Pages list */}
-        <div style={{ flex: 1, overflowY: 'auto' }}>
-          {pages.length === 0 ? (
-            <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#aaa' }}>
-              <FileText size={28} style={{ opacity: 0.3, margin: '0 auto 0.5rem', display: 'block' }} />
-              <p style={{ fontSize: '0.78rem' }}>No pages yet</p>
-            </div>
-          ) : (
-            pages.map(note => (
-              <div
-                key={note.id}
-                onClick={() => setSelectedNoteId(note.id)}
-                style={pageStyle(selectedNoteId === note.id)}
-                onMouseEnter={e => { if (selectedNoteId !== note.id) e.currentTarget.style.background = '#f0f0f0' }}
-                onMouseLeave={e => { if (selectedNoteId !== note.id) e.currentTarget.style.background = 'transparent' }}
-              >
-                <div style={{ fontSize: '0.84rem', fontWeight: selectedNoteId === note.id ? 600 : 400, color: '#1a1a1a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  {note.title || 'Untitled Page'}
-                </div>
-                <div style={{ fontSize: '0.7rem', color: '#999', marginTop: '2px' }}>
-                  {formatPageDate(note.updatedAt)}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-
-        {/* Add page */}
-        <div style={{ borderTop: '1px solid #e8e8e8', padding: '8px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <button
-            onClick={handleNewPage}
-            style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#7c3aed', fontSize: '0.82rem', fontWeight: 500, padding: 0 }}
-          >
-            + Add page
-          </button>
-          {selectedNoteId && (
-            <button
-              onClick={e => { e.stopPropagation(); if (window.confirm('Delete this page?')) { deleteNote(selectedNoteId); setSelectedNoteId(null) } }}
-              style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dc2626', fontSize: '0.75rem', padding: 0 }}
-            >
-              Delete
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* ── Column 3: Editor ── */}
+      {/* ── Editor panel ── */}
       <EditorPane noteId={selectedNoteId} />
 
       {showPricing && <PricingModal wordsUsed={totalWordCount} onClose={() => setShowPricing(false)} />}
