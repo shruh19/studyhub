@@ -1,11 +1,13 @@
+const GN = (q) => `https://news.google.com/rss/search?q=${q}+when:1d&hl=en-IN&gl=IN&ceid=IN:en`
+
 export const NEWS_SOURCES = [
-  { id: 'pib', name: 'PIB (Press Information Bureau)', icon: '🏛️', color: '#1e40af', rssUrl: 'https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3' },
-  { id: 'thehindu', name: 'The Hindu', icon: '📰', color: '#dc2626', rssUrl: 'https://www.thehindu.com/news/national/feeder/default.rss' },
-  { id: 'indianexpress', name: 'Indian Express', icon: '📄', color: '#7c3aed', rssUrl: 'https://indianexpress.com/section/india/feed/' },
-  { id: 'ndtv', name: 'NDTV India', icon: '📡', color: '#059669', rssUrl: 'https://feeds.feedburner.com/ndtvnews-india-news' },
-  { id: 'livemint', name: 'Live Mint', icon: '💹', color: '#0369a1', rssUrl: 'https://www.livemint.com/rss/news' },
-  { id: 'businessstandard', name: 'Business Standard', icon: '💼', color: '#d97706', rssUrl: 'https://www.business-standard.com/rss/home_page_top_stories.rss' },
-  { id: 'bbc', name: 'BBC India', icon: '🌐', color: '#dc2626', rssUrl: 'https://feeds.bbci.co.uk/news/world/asia/india/rss.xml' },
+  { id: 'india',       name: 'India — Top Stories',     icon: '🇮🇳', color: '#1e40af', rssUrl: GN('india+national+news') },
+  { id: 'karnataka',   name: 'Karnataka',               icon: '🗺️', color: '#059669', rssUrl: GN('karnataka') },
+  { id: 'pib',         name: 'PIB / Government',        icon: '🏛️', color: '#7c3aed', rssUrl: 'https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3' },
+  { id: 'economy',     name: 'Economy & Budget',        icon: '💹', color: '#d97706', rssUrl: GN('india+economy+budget+finance') },
+  { id: 'polity',      name: 'Polity & Governance',     icon: '⚖️', color: '#dc2626', rssUrl: GN('india+governance+parliament+policy') },
+  { id: 'science',     name: 'Science & Environment',   icon: '🌿', color: '#0369a1', rssUrl: GN('india+environment+science+technology') },
+  { id: 'world',       name: 'India & World',           icon: '🌍', color: '#6366f1', rssUrl: GN('india+international+foreign+affairs') },
 ]
 
 export const EPAPER_LINKS = [
