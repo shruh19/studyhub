@@ -39,7 +39,7 @@ export default function AuthModal() {
         </div>
         <h1 style={{ fontSize: '1.5rem', fontWeight: 800, color: '#1e293b', marginBottom: '0.3rem' }}>Welcome to StudyHub</h1>
         <p style={{ color: '#64748b', fontSize: '0.875rem', marginBottom: '2rem', lineHeight: 1.5 }}>
-          Your KAS / IAS exam preparation platform.<br />Your notes are saved to your account.
+          Your KAS / IAS exam preparation platform.
         </p>
 
         <form onSubmit={handleSubmit}>
@@ -48,7 +48,7 @@ export default function AuthModal() {
             <User size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
             <input
               type="text" value={name} onChange={e => { setName(e.target.value); setError('') }}
-              placeholder="Your name" autoFocus style={inputStyle}
+              placeholder="Your name *" autoFocus required style={inputStyle}
               onFocus={e => e.target.style.borderColor = '#6366f1'}
               onBlur={e => e.target.style.borderColor = '#e2e8f0'}
             />
@@ -59,7 +59,7 @@ export default function AuthModal() {
             <Mail size={16} style={{ position: 'absolute', left: '0.9rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
             <input
               type="email" value={email} onChange={e => { setEmail(e.target.value); setError('') }}
-              placeholder="Your email (saves your notes)" style={inputStyle}
+              placeholder="Your email *" required style={inputStyle}
               onFocus={e => e.target.style.borderColor = '#6366f1'}
               onBlur={e => e.target.style.borderColor = '#e2e8f0'}
             />
@@ -82,7 +82,7 @@ export default function AuthModal() {
         </form>
 
         <p style={{ fontSize: '0.73rem', color: '#94a3b8', marginTop: '1.25rem', lineHeight: 1.6 }}>
-          No credit card needed · Notes saved to your account · Access from any device
+          No credit card needed · Free forever
         </p>
       </div>
     </div>
