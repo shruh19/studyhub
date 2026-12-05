@@ -21,6 +21,7 @@ export default function NotesHome() {
   const notesHook = useNotes(user?.id)
   const { notes, sections, addNote, deleteNote, addSection, deleteSection, updateNote, totalWordCount, FREE_WORD_LIMIT } = notesHook
   const [selectedNoteId, setSelectedNoteId] = useState(null)
+  const [hoveredNoteId, setHoveredNoteId] = useState(null)
   const [expandedFolders, setExpandedFolders] = useState({ __all__: true })
   const [showPricing, setShowPricing] = useState(false)
   const [addingFolder, setAddingFolder] = useState(false)
@@ -79,14 +80,14 @@ export default function NotesHome() {
     <div
       key={note.id}
       onClick={() => setSelectedNoteId(note.id)}
+      onMouseEnter={e => { setHoveredNoteId(note.id); if (selectedNoteId !== note.id) e.currentTarget.style.background = '#f1f3f4' }}
+      onMouseLeave={e => { setHoveredNoteId(null); if (selectedNoteId !== note.id) e.currentTarget.style.background = 'transparent' }}
       style={{
         display: 'flex', alignItems: 'center', gap: '0.4rem',
         padding: '5px 8px 5px 28px', cursor: 'pointer', borderRadius: '5px',
         background: selectedNoteId === note.id ? '#e8f0fe' : 'transparent',
         marginBottom: '1px',
       }}
-      onMouseEnter={e => { if (selectedNoteId !== note.id) e.currentTarget.style.background = '#f1f3f4' }}
-      onMouseLeave={e => { if (selectedNoteId !== note.id) e.currentTarget.style.background = 'transparent' }}
     >
       <FileText size={13} color={selectedNoteId === note.id ? '#1a73e8' : '#5f6368'} style={{ flexShrink: 0 }} />
       <span style={{ flex: 1, fontSize: '0.82rem', color: selectedNoteId === note.id ? '#1a73e8' : '#3c4043', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: selectedNoteId === note.id ? 600 : 400 }}>
@@ -94,10 +95,13 @@ export default function NotesHome() {
       </span>
       <button
         onClick={(e) => handleDeleteNote(e, note.id)}
-        style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#dadce0', padding: '2px', display: 'flex', flexShrink: 0, opacity: 0 }}
-        className="note-del"
-        onMouseEnter={e => { e.currentTarget.style.color = '#ea4335'; e.currentTarget.style.opacity = 1 }}
-        onMouseLeave={e => { e.currentTarget.style.opacity = 0 }}
+        title="Delete note"
+        style={{
+          background: 'none', border: 'none', cursor: 'pointer',
+          color: '#ea4335', padding: '2px', display: 'flex', flexShrink: 0,
+          opacity: hoveredNoteId === note.id ? 1 : 0,
+          transition: 'opacity 0.15s',
+        }}
       >
         <Trash2 size={11} />
       </button>
