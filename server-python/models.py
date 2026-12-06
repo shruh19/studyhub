@@ -82,6 +82,9 @@ class ChapterFeedback(Base):
     user_email    = Column(String(255),  nullable=False, default="")
     status        = Column(String(20),   nullable=False, default="open")
     created_at    = Column(DateTime,     default=datetime.utcnow)
+
+
+class Article(Base):
     __tablename__ = "articles"
 
     id             = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
