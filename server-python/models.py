@@ -127,6 +127,7 @@ class PYQPaper(Base):
     url        = Column(String(1000), nullable=False)
     download   = Column(Boolean,      nullable=False, default=False)
     note       = Column(Text,         nullable=True)
+    status     = Column(String(20),   nullable=False, default='draft')
     created_at = Column(DateTime,     default=datetime.utcnow)
 
 

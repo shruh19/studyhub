@@ -151,6 +151,18 @@ class PYQPaperCreate(BaseModel):
     url:      str
     download: bool      = False
     note:     Optional[str] = None
+    status:   str       = 'draft'
+
+class PYQPaperUpdate(BaseModel):
+    exam_id:  Optional[str] = None
+    stage:    Optional[str] = None
+    year:     Optional[str] = None
+    name:     Optional[str] = None
+    lang:     Optional[List[str]] = None
+    source:   Optional[str] = None
+    url:      Optional[str] = None
+    download: Optional[bool] = None
+    note:     Optional[str] = None
 
 class PYQPaperOut(PYQPaperCreate):
     id:         str

@@ -86,8 +86,10 @@ export default function AdminPanel() {
   const [pyqLoading,  setPyqLoading]  = useState(false)
   const [deletingPyq, setDeletingPyq] = useState(null)
   const [savingPyq,   setSavingPyq]   = useState(false)
+  const [editingPyq,  setEditingPyq]  = useState(null)
   const EMPTY_PYQ = { exam_id: 'kas', stage: 'prelims', year: '', name: '', lang: ['EN', 'KN'], source: 'kpsc', url: '', download: true, note: '' }
-  const [pyqForm, setPyqForm] = useState(EMPTY_PYQ)
+  const [pyqForm,     setPyqForm]     = useState(EMPTY_PYQ)
+  const [editPyqForm, setEditPyqForm] = useState(EMPTY_PYQ)
 
   // ── Feedback ─────────────────────────────────────────────────────
   const [feedbackItems,     setFeedbackItems]     = useState([])
@@ -102,8 +104,8 @@ export default function AdminPanel() {
     if (!isAuthed) return
     setPendingLoading(true)
     api.getPendingReview(jwt())
-      .then(d => setPendingReview(d || { exams: [], subjects: [], chapters: [], articles: [] }))
-      .catch(() => setPendingReview({ exams: [], subjects: [], chapters: [], articles: [] }))
+      .then(d => setPendingReview(d || { exams: [], subjects: [], chapters: [], articles: [], pyq: [] }))
+      .catch(() => setPendingReview({ exams: [], subjects: [], chapters: [], articles: [], pyq: [] }))
       .finally(() => setPendingLoading(false))
   }, [isAuthed, jwt])
 
@@ -188,27 +190,32 @@ export default function AdminPanel() {
         else if (type === 'subject') await api.setDynamicSubjectStatus(t, id, 'published')
         else if (type === 'chapter') await api.setChapterStatus(t, id, 'published')
         else if (type === 'article') await api.setArticleStatus(t, id, 'published')
+        else if (type === 'pyq')     await api.setPYQStatus(t, id, 'published')
       } else if (action === 'reject') {
         if (type === 'exam')    await api.setDynamicExamStatus(t, id, 'rejected')
         else if (type === 'subject') await api.setDynamicSubjectStatus(t, id, 'rejected')
         else if (type === 'chapter') await api.setChapterStatus(t, id, 'rejected')
         else if (type === 'article') await api.setArticleStatus(t, id, 'rejected')
+        else if (type === 'pyq')     await api.setPYQStatus(t, id, 'rejected')
       } else if (action === 'confirm_delete') {
         if (type === 'exam')    await api.deleteDynamicExam(t, id)
         else if (type === 'subject') await api.deleteDynamicSubject(t, id)
         else if (type === 'chapter') await api.adminDeleteChapter(t, id)
         else if (type === 'article') await api.deleteArticle(t, id)
+        else if (type === 'pyq')     await api.deletePYQPaper(t, id)
       } else if (action === 'cancel_delete') {
         if (type === 'exam')    await api.setDynamicExamStatus(t, id, 'published')
         else if (type === 'subject') await api.setDynamicSubjectStatus(t, id, 'published')
         else if (type === 'chapter') await api.setChapterStatus(t, id, 'published')
         else if (type === 'article') await api.setArticleStatus(t, id, 'published')
+        else if (type === 'pyq')     await api.setPYQStatus(t, id, 'published')
       }
       setPendingReview(prev => ({
         exams:    type === 'exam'    ? prev.exams.filter(e    => e.id !== id) : prev.exams,
         subjects: type === 'subject' ? prev.subjects.filter(s => s.id !== id) : prev.subjects,
         chapters: type === 'chapter' ? prev.chapters.filter(c => c.id !== id) : prev.chapters,
         articles: type === 'article' ? prev.articles.filter(a => a.id !== id) : prev.articles,
+        pyq:      type === 'pyq'    ? (prev.pyq || []).filter(p => p.id !== id) : (prev.pyq || []),
       }))
     } catch (err) {
       alert(err.message || 'Action failed')
@@ -363,13 +370,36 @@ export default function AdminPanel() {
       .finally(() => setSavingPyq(false))
   }
 
+  const handlePYQEditStart = (p) => {
+    setEditingPyq(p.id)
+    setEditPyqForm({ exam_id: p.exam_id, stage: p.stage, year: p.year, name: p.name, lang: p.lang || ['EN', 'KN'], source: p.source, url: p.url, download: p.download, note: p.note || '' })
+  }
+
+  const handlePYQSaveEdit = (id) => {
+    if (!editPyqForm.name.trim() || !editPyqForm.url.trim()) return
+    api.updatePYQPaper(jwt(), id, editPyqForm)
+      .then(updated => { setPyqPapers(prev => prev.map(p => p.id === id ? updated : p)); setEditingPyq(null) })
+      .catch(err => alert(err.message || 'Failed'))
+  }
+
   const handlePYQDelete = (id) => {
-    if (!window.confirm('Delete this paper entry?')) return
-    setDeletingPyq(id)
-    api.deletePYQPaper(jwt(), id)
-      .then(() => setPyqPapers(prev => prev.filter(p => p.id !== id)))
-      .catch(() => {})
-      .finally(() => setDeletingPyq(null))
+    const paper = pyqPapers.find(p => p.id === id)
+    if (!paper) return
+    if (paper.status === 'published') {
+      if (!window.confirm(`Mark "${paper.name}" for deletion? It will appear in Pending Review for confirmation.`)) return
+      setDeletingPyq(id)
+      api.setPYQStatus(jwt(), id, 'pending_delete')
+        .then(() => setPyqPapers(prev => prev.map(p => p.id === id ? { ...p, status: 'pending_delete' } : p)))
+        .catch(() => {})
+        .finally(() => setDeletingPyq(null))
+    } else {
+      if (!window.confirm('Delete this paper entry?')) return
+      setDeletingPyq(id)
+      api.deletePYQPaper(jwt(), id)
+        .then(() => setPyqPapers(prev => prev.filter(p => p.id !== id)))
+        .catch(() => {})
+        .finally(() => setDeletingPyq(null))
+    }
   }
 
   // ── Feedback handlers ─────────────────────────────────────────────
@@ -390,7 +420,7 @@ export default function AdminPanel() {
   }
 
   // ── Derived state ─────────────────────────────────────────────────
-  const pendingTotal = pendingReview.exams.length + pendingReview.subjects.length + pendingReview.chapters.length + pendingReview.articles.length
+  const pendingTotal = (pendingReview.exams?.length || 0) + (pendingReview.subjects?.length || 0) + (pendingReview.chapters?.length || 0) + (pendingReview.articles?.length || 0) + (pendingReview.pyq?.length || 0)
 
   const caFiltered = useMemo(() => {
     const q = caSearch.trim().toLowerCase()
@@ -533,6 +563,7 @@ export default function AdminPanel() {
             { key: 'subjects', type: 'subject', label: 'Subjects',        items: pendingReview.subjects, getTitle: s => s.name,  getSub: s => `${s.exam_id} · slug: ${s.slug}` },
             { key: 'chapters', type: 'chapter', label: 'Chapters',        items: pendingReview.chapters, getTitle: c => c.title, getSub: c => `by ${c.author_name}` },
             { key: 'articles', type: 'article', label: 'Current Affairs', items: pendingReview.articles, getTitle: a => a.title, getSub: a => `${a.date || ''} · ${a.category || ''}` },
+            { key: 'pyq',      type: 'pyq',     label: 'PYQ Papers',      items: pendingReview.pyq || [], getTitle: p => p.name,  getSub: p => `${p.exam_id?.toUpperCase()} · ${p.stage} · ${p.year}` },
           ].filter(s => s.items.length > 0).map(section => (
             <div key={section.key} style={{ marginBottom: '1.5rem' }}>
               <h3 style={{ fontSize: '0.78rem', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: '0.5rem' }}>{section.label}</h3>
@@ -976,23 +1007,104 @@ export default function AdminPanel() {
               <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.875rem' }}>No papers added yet.</div>
             )}
             {pyqPapers.map((p, i) => (
-              <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.85rem 1.1rem', borderBottom: i < pyqPapers.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b', marginBottom: '2px' }}>{p.name}</div>
-                  <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    <span style={{ background: '#ede9fe', color: '#6d28d9', padding: '1px 6px', borderRadius: '999px', fontWeight: 600, fontSize: '0.68rem' }}>{p.exam_id.toUpperCase()}</span>
-                    <span style={{ background: '#f0fdf4', color: '#15803d', padding: '1px 6px', borderRadius: '999px', fontWeight: 600, fontSize: '0.68rem' }}>{p.stage}</span>
-                    <span>{p.year}</span>
-                    <span>·</span>
-                    <span>{p.source}</span>
-                    {p.lang?.length > 0 && <><span>·</span><span>{p.lang.join('/')}</span></>}
-                    {p.download && <span style={{ color: '#10b981' }}>· Direct DL</span>}
+              <div key={p.id} style={{ borderBottom: i < pyqPapers.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                {editingPyq === p.id ? (
+                  <div style={{ padding: '0.85rem 1.1rem', background: '#fafbff' }}>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '0.6rem', marginBottom: '0.6rem' }}>
+                      <div>
+                        <label style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Exam</label>
+                        <select value={editPyqForm.exam_id} onChange={e => setEditPyqForm(f => ({ ...f, exam_id: e.target.value }))}
+                          style={{ width: '100%', border: '1.5px solid #6366f1', borderRadius: '7px', padding: '0.4rem 0.5rem', fontSize: '0.82rem', outline: 'none' }}>
+                          <option value="kas">KAS</option>
+                          <option value="ias">IAS / UPSC</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Stage</label>
+                        <select value={editPyqForm.stage} onChange={e => setEditPyqForm(f => ({ ...f, stage: e.target.value }))}
+                          style={{ width: '100%', border: '1.5px solid #6366f1', borderRadius: '7px', padding: '0.4rem 0.5rem', fontSize: '0.82rem', outline: 'none' }}>
+                          <option value="prelims">Prelims</option>
+                          <option value="mains">Mains</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Year</label>
+                        <input value={editPyqForm.year} onChange={e => setEditPyqForm(f => ({ ...f, year: e.target.value }))}
+                          style={{ width: '100%', border: '1.5px solid #6366f1', borderRadius: '7px', padding: '0.4rem 0.5rem', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box' }} />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Source</label>
+                        <select value={editPyqForm.source} onChange={e => setEditPyqForm(f => ({ ...f, source: e.target.value }))}
+                          style={{ width: '100%', border: '1.5px solid #6366f1', borderRadius: '7px', padding: '0.4rem 0.5rem', fontSize: '0.82rem', outline: 'none' }}>
+                          <option value="kpsc">KPSC Official</option>
+                          <option value="archive">Archive (KPSC)</option>
+                          <option value="pyqsathi">PYQSathi</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div style={{ marginBottom: '0.5rem' }}>
+                      <label style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>Paper Name</label>
+                      <input value={editPyqForm.name} onChange={e => setEditPyqForm(f => ({ ...f, name: e.target.value }))}
+                        style={{ width: '100%', border: '1.5px solid #6366f1', borderRadius: '7px', padding: '0.4rem 0.5rem', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box' }} />
+                    </div>
+                    <div style={{ marginBottom: '0.5rem' }}>
+                      <label style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.2rem' }}>URL</label>
+                      <input value={editPyqForm.url} onChange={e => setEditPyqForm(f => ({ ...f, url: e.target.value }))}
+                        style={{ width: '100%', border: '1.5px solid #6366f1', borderRadius: '7px', padding: '0.4rem 0.5rem', fontSize: '0.82rem', outline: 'none', boxSizing: 'border-box' }} />
+                    </div>
+                    <div style={{ marginBottom: '0.75rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+                      <div>
+                        {['EN', 'KN'].map(l => (
+                          <label key={l} style={{ marginRight: '0.75rem', fontSize: '0.82rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                            <input type="checkbox" checked={editPyqForm.lang?.includes(l)}
+                              onChange={e => setEditPyqForm(f => ({ ...f, lang: e.target.checked ? [...(f.lang || []), l] : (f.lang || []).filter(x => x !== l) }))} />
+                            {l}
+                          </label>
+                        ))}
+                      </div>
+                      <label style={{ fontSize: '0.82rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                        <input type="checkbox" checked={editPyqForm.download}
+                          onChange={e => setEditPyqForm(f => ({ ...f, download: e.target.checked }))} />
+                        Direct PDF download
+                      </label>
+                    </div>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button onClick={() => handlePYQSaveEdit(p.id)}
+                        style={{ padding: '0.4rem 0.9rem', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '7px', cursor: 'pointer', fontSize: '0.8rem', color: '#16a34a', fontWeight: 600 }}>
+                        Save
+                      </button>
+                      <button onClick={() => setEditingPyq(null)}
+                        style={{ padding: '0.4rem 0.75rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: '7px', cursor: 'pointer', fontSize: '0.8rem', color: '#64748b' }}>
+                        Cancel
+                      </button>
+                    </div>
                   </div>
-                </div>
-                <button onClick={() => handlePYQDelete(p.id)} disabled={deletingPyq === p.id}
-                  style={{ padding: '0.4rem 0.75rem', background: 'white', border: '1px solid #fca5a5', borderRadius: '7px', color: '#dc2626', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
-                  <Trash2 size={13} /> {deletingPyq === p.id ? '…' : 'Delete'}
-                </button>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.85rem 1.1rem' }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        {p.name} <StatusChip status={p.status} />
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <span style={{ background: '#ede9fe', color: '#6d28d9', padding: '1px 6px', borderRadius: '999px', fontWeight: 600, fontSize: '0.68rem' }}>{p.exam_id.toUpperCase()}</span>
+                        <span style={{ background: '#f0fdf4', color: '#15803d', padding: '1px 6px', borderRadius: '999px', fontWeight: 600, fontSize: '0.68rem' }}>{p.stage}</span>
+                        <span>{p.year}</span>
+                        <span>·</span>
+                        <span>{p.source}</span>
+                        {p.lang?.length > 0 && <><span>·</span><span>{p.lang.join('/')}</span></>}
+                        {p.download && <span style={{ color: '#10b981' }}>· Direct DL</span>}
+                      </div>
+                    </div>
+                    <button onClick={() => handlePYQEditStart(p)}
+                      style={{ padding: '0.35rem 0.65rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: '7px', color: '#6366f1', cursor: 'pointer', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
+                      <Pencil size={12} /> Edit
+                    </button>
+                    <button onClick={() => handlePYQDelete(p.id)} disabled={deletingPyq === p.id}
+                      style={{ padding: '0.4rem 0.75rem', background: 'white', border: '1px solid #fca5a5', borderRadius: '7px', color: '#dc2626', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
+                      <Trash2 size={13} /> {deletingPyq === p.id ? '…' : 'Delete'}
+                    </button>
+                  </div>
+                )}
               </div>
             ))}
           </div>

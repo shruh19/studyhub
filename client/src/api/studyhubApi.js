@@ -54,9 +54,10 @@ export const api = {
   searchYoutube:         (q, limit = 2)      => req('GET',    `/youtube/search?q=${encodeURIComponent(q)}&limit=${limit}`, null),
 
   getPYQPapers:          (examId, stage)      => req('GET',    `/pyq/papers?exam_id=${examId}&stage=${stage}`, null),
-  getAllPYQPapers:        (token)             => req('GET',    '/pyq/papers', token),
+  getAllPYQPapers:        (token)             => req('GET',    '/pyq/papers/all',     token),
   createPYQPaper:        (token, data)        => req('POST',   '/pyq/papers',         token, data),
   updatePYQPaper:        (token, id, data)    => req('PUT',    `/pyq/papers/${id}`,   token, data),
+  setPYQStatus:          (token, id, status)  => req('PUT',    `/pyq/papers/${id}/status`, token, { status }),
   deletePYQPaper:        (token, id)          => req('DELETE', `/pyq/papers/${id}`,   token),
 
   getDynamicExams:          ()                   => req('GET',    '/exams/',                     null),

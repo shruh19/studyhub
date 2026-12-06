@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
-from models import DynamicExam, DynamicSubject, Chapter, Article, User
+from models import DynamicExam, DynamicSubject, Chapter, Article, PYQPaper, User
 from schemas import DynamicExamOut, DynamicSubjectOut, ChapterOut, ArticleOut
 from auth import get_current_user_id
 from routes.articles_routes import _out as article_out
@@ -50,6 +50,12 @@ def get_pending_review(
         .order_by(Article.created_at.asc())
         .all()
     )
+    pyq_papers = (
+        db.query(PYQPaper)
+        .filter(PYQPaper.status.in_(REVIEW_STATUSES))
+        .order_by(PYQPaper.created_at.asc())
+        .all()
+    )
 
     def exam_out(e):
         return {'id': str(e.id), 'name': e.name, 'slug': e.slug, 'status': e.status, 'created_at': e.created_at.isoformat()}
@@ -63,9 +69,13 @@ def get_pending_review(
     def art_out(a):
         return {'id': str(a.id), 'title': a.title, 'date': a.date, 'category': a.category, 'status': a.status, 'created_at': a.created_at.isoformat()}
 
+    def pyq_out(p):
+        return {'id': str(p.id), 'name': p.name, 'exam_id': p.exam_id, 'stage': p.stage, 'year': p.year, 'status': p.status, 'created_at': p.created_at.isoformat()}
+
     return {
         'exams':    [exam_out(e) for e in exams],
         'subjects': [sub_out(s) for s in subjects],
         'chapters': [ch_out(c) for c in chapters],
         'articles': [art_out(a) for a in articles],
+        'pyq':      [pyq_out(p) for p in pyq_papers],
     }
