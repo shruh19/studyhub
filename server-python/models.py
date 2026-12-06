@@ -136,6 +136,7 @@ class DynamicExam(Base):
     id         = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name       = Column(String(200), nullable=False)
     slug       = Column(String(50),  nullable=False, unique=True, index=True)
+    status     = Column(String(20),  nullable=False, default='draft')
     created_at = Column(DateTime,    default=datetime.utcnow)
 
 
@@ -146,4 +147,5 @@ class DynamicSubject(Base):
     exam_id    = Column(String(100), nullable=False, index=True)
     name       = Column(String(200), nullable=False)
     slug       = Column(String(50),  nullable=False)
+    status     = Column(String(20),  nullable=False, default='draft')
     created_at = Column(DateTime,    default=datetime.utcnow)

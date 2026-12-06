@@ -48,10 +48,11 @@ def submit_chapter(
     user_id: str = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
-    """Any logged-in user — submit a chapter for admin review (status = pending)."""
+    """Any logged-in user — submit a chapter. Admin-created chapters start as draft; user-submitted as pending."""
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
+    status = "draft" if user.role == "admin" else "pending"
     chapter = Chapter(
         exam_id=body.exam_id,
         subject_id=body.subject_id,
@@ -62,7 +63,7 @@ def submit_chapter(
         subsections=body.subsections,
         author_id=user.id,
         author_name=user.name,
-        status="pending",
+        status=status,
     )
     db.add(chapter)
     db.commit()
@@ -88,6 +89,21 @@ def list_pending(
     return [_out(c) for c in chapters]
 
 
+@router.get("/all", response_model=list[ChapterOut])
+def list_all_admin(
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Admin — returns all chapters regardless of status."""
+    _require_admin(user_id, db)
+    chapters = (
+        db.query(Chapter)
+        .order_by(Chapter.created_at.desc())
+        .all()
+    )
+    return [_out(c) for c in chapters]
+
+
 @router.put("/{chapter_id}/status", response_model=ChapterOut)
 def update_status(
     chapter_id: str,
@@ -95,10 +111,10 @@ def update_status(
     user_id: str = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
-    """Admin — publish or reject a chapter."""
+    """Admin — publish, reject, or mark for deletion."""
     _require_admin(user_id, db)
-    if body.status not in ("published", "rejected"):
-        raise HTTPException(status_code=400, detail="Status must be 'published' or 'rejected'")
+    if body.status not in ("published", "rejected", "pending_delete", "draft"):
+        raise HTTPException(status_code=400, detail="Invalid status value")
     chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
     if not chapter:
         raise HTTPException(status_code=404, detail="Chapter not found")

@@ -59,10 +59,24 @@ export const api = {
   updatePYQPaper:        (token, id, data)    => req('PUT',    `/pyq/papers/${id}`,   token, data),
   deletePYQPaper:        (token, id)          => req('DELETE', `/pyq/papers/${id}`,   token),
 
-  getDynamicExams:       ()                   => req('GET',    '/exams/',             null),
-  createDynamicExam:     (token, data)        => req('POST',   '/exams/',             token, data),
-  deleteDynamicExam:     (token, id)          => req('DELETE', `/exams/${id}`,        token),
-  getDynamicSubjects:    (examId)             => req('GET',    examId ? `/exams/subjects?exam_id=${examId}` : '/exams/subjects', null),
-  createDynamicSubject:  (token, data)        => req('POST',   '/exams/subjects',     token, data),
-  deleteDynamicSubject:  (token, id)          => req('DELETE', `/exams/subjects/${id}`, token),
+  getDynamicExams:          ()                   => req('GET',    '/exams/',                     null),
+  getAllDynamicExams:        (token)              => req('GET',    '/exams/all',                  token),
+  createDynamicExam:        (token, data)         => req('POST',   '/exams/',                     token, data),
+  updateDynamicExam:        (token, id, data)     => req('PUT',    `/exams/${id}`,                token, data),
+  setDynamicExamStatus:     (token, id, status)   => req('PUT',    `/exams/${id}/status`,         token, { status }),
+  deleteDynamicExam:        (token, id)           => req('DELETE', `/exams/${id}`,                token),
+
+  getDynamicSubjects:       (examId)              => req('GET',    examId ? `/exams/subjects?exam_id=${examId}` : '/exams/subjects', null),
+  getAllDynamicSubjects:     (token, examId)       => req('GET',    examId ? `/exams/subjects/all?exam_id=${examId}` : '/exams/subjects/all', token),
+  createDynamicSubject:     (token, data)         => req('POST',   '/exams/subjects',             token, data),
+  updateDynamicSubject:     (token, id, data)     => req('PUT',    `/exams/subjects/${id}`,       token, data),
+  setDynamicSubjectStatus:  (token, id, status)   => req('PUT',    `/exams/subjects/${id}/status`, token, { status }),
+  deleteDynamicSubject:     (token, id)           => req('DELETE', `/exams/subjects/${id}`,       token),
+
+  getAllChapters:            (token)              => req('GET',    '/chapters/all',               token),
+  setChapterStatus:         (token, id, status)   => req('PUT',    `/chapters/${id}/status`,      token, { status }),
+
+  setArticleStatus:         (token, id, status)   => req('PUT',    `/articles/${id}/status`,      token, { status }),
+
+  getPendingReview:         (token)              => req('GET',    '/pending/',                   token),
 }

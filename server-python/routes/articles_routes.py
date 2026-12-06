@@ -70,6 +70,22 @@ def update_article(article_id: str, body: ArticleUpdate, user_id: str = Depends(
     return _out(art)
 
 
+@router.put("/{article_id}/status", response_model=ArticleOut)
+def set_article_status(article_id: str, body: dict, user_id: str = Depends(get_current_user_id), db: Session = Depends(get_db)):
+    _require_admin(user_id, db)
+    status = body.get('status')
+    if status not in ('draft', 'published', 'pending_delete', 'rejected'):
+        raise HTTPException(status_code=400, detail=f"Invalid status '{status}'")
+    art = db.query(Article).filter(Article.id == article_id).first()
+    if not art:
+        raise HTTPException(status_code=404, detail="Article not found")
+    art.status = status
+    art.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(art)
+    return _out(art)
+
+
 @router.delete("/{article_id}", status_code=204)
 def delete_article(article_id: str, user_id: str = Depends(get_current_user_id), db: Session = Depends(get_db)):
     _require_admin(user_id, db)

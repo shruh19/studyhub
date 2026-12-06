@@ -1,12 +1,18 @@
 from typing import List, Optional
+from datetime import datetime
 from fastapi import APIRouter, HTTPException, Query, Depends
 from sqlalchemy.orm import Session
 from database import get_db
 from models import DynamicExam, DynamicSubject, User
-from schemas import DynamicExamCreate, DynamicExamOut, DynamicSubjectCreate, DynamicSubjectOut
+from schemas import (
+    DynamicExamCreate, DynamicExamUpdate, DynamicExamOut,
+    DynamicSubjectCreate, DynamicSubjectUpdate, DynamicSubjectOut,
+)
 from auth import get_current_user_id
 
 router = APIRouter()
+
+VALID_STATUSES = {'draft', 'published', 'pending_delete', 'rejected'}
 
 
 def _require_admin(user_id: str, db: Session) -> User:
@@ -16,28 +22,92 @@ def _require_admin(user_id: str, db: Session) -> User:
     return user
 
 
-# ── Subjects (declared before /{id} to avoid path conflict) ──────────────────
+# ── Subjects (all fixed paths before /{exam_id}) ─────────────────────────────
 
 @router.get("/subjects", response_model=List[DynamicSubjectOut])
-def list_subjects(
+def list_subjects_public(
     exam_id: Optional[str] = Query(None),
-    db:      Session = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
+    """Public — returns published subjects, optionally filtered by exam."""
+    q = db.query(DynamicSubject).filter(DynamicSubject.status == 'published')
+    if exam_id:
+        q = q.filter(DynamicSubject.exam_id == exam_id)
+    return q.order_by(DynamicSubject.created_at).all()
+
+
+@router.get("/subjects/all", response_model=List[DynamicSubjectOut])
+def list_subjects_admin(
+    exam_id: Optional[str] = Query(None),
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Admin — returns all subjects regardless of status."""
+    _require_admin(user_id, db)
     q = db.query(DynamicSubject)
     if exam_id:
         q = q.filter(DynamicSubject.exam_id == exam_id)
     return q.order_by(DynamicSubject.created_at).all()
 
 
-@router.post("/subjects", response_model=DynamicSubjectOut)
+@router.post("/subjects", response_model=DynamicSubjectOut, status_code=201)
 def create_subject(
-    body:    DynamicSubjectCreate,
+    body: DynamicSubjectCreate,
     user_id: str = Depends(get_current_user_id),
-    db:      Session = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     _require_admin(user_id, db)
-    sub = DynamicSubject(**body.model_dump())
+    sub = DynamicSubject(
+        exam_id=body.exam_id,
+        name=body.name,
+        slug=body.slug,
+        status='draft',
+    )
     db.add(sub)
+    db.commit()
+    db.refresh(sub)
+    return sub
+
+
+@router.put("/subjects/{subject_id}", response_model=DynamicSubjectOut)
+def update_subject(
+    subject_id: str,
+    body: DynamicSubjectUpdate,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    _require_admin(user_id, db)
+    sub = db.query(DynamicSubject).filter(DynamicSubject.id == subject_id).first()
+    if not sub:
+        raise HTTPException(status_code=404, detail="Subject not found")
+    if body.exam_id is not None:
+        sub.exam_id = body.exam_id
+    if body.name is not None:
+        sub.name = body.name
+    if body.slug is not None:
+        sub.slug = body.slug
+    if sub.status == 'published':
+        sub.status = 'draft'
+    db.commit()
+    db.refresh(sub)
+    return sub
+
+
+@router.put("/subjects/{subject_id}/status", response_model=DynamicSubjectOut)
+def set_subject_status(
+    subject_id: str,
+    body: dict,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    _require_admin(user_id, db)
+    status = body.get('status')
+    if status not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail=f"Invalid status '{status}'")
+    sub = db.query(DynamicSubject).filter(DynamicSubject.id == subject_id).first()
+    if not sub:
+        raise HTTPException(status_code=404, detail="Subject not found")
+    sub.status = status
     db.commit()
     db.refresh(sub)
     return sub
@@ -46,8 +116,8 @@ def create_subject(
 @router.delete("/subjects/{subject_id}", status_code=204)
 def delete_subject(
     subject_id: str,
-    user_id:    str = Depends(get_current_user_id),
-    db:         Session = Depends(get_db),
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
 ):
     _require_admin(user_id, db)
     sub = db.query(DynamicSubject).filter(DynamicSubject.id == subject_id).first()
@@ -60,21 +130,82 @@ def delete_subject(
 # ── Exams ─────────────────────────────────────────────────────────────────────
 
 @router.get("/", response_model=List[DynamicExamOut])
-def list_exams(db: Session = Depends(get_db)):
+def list_exams_public(db: Session = Depends(get_db)):
+    """Public — returns only published exams."""
+    return (
+        db.query(DynamicExam)
+        .filter(DynamicExam.status == 'published')
+        .order_by(DynamicExam.created_at)
+        .all()
+    )
+
+
+@router.get("/all", response_model=List[DynamicExamOut])
+def list_exams_admin(
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Admin — returns all exams regardless of status."""
+    _require_admin(user_id, db)
     return db.query(DynamicExam).order_by(DynamicExam.created_at).all()
 
 
-@router.post("/", response_model=DynamicExamOut)
+@router.post("/", response_model=DynamicExamOut, status_code=201)
 def create_exam(
-    body:    DynamicExamCreate,
+    body: DynamicExamCreate,
     user_id: str = Depends(get_current_user_id),
-    db:      Session = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     _require_admin(user_id, db)
     if db.query(DynamicExam).filter(DynamicExam.slug == body.slug).first():
         raise HTTPException(status_code=409, detail=f"Slug '{body.slug}' already exists")
-    exam = DynamicExam(**body.model_dump())
+    exam = DynamicExam(name=body.name, slug=body.slug, status='draft')
     db.add(exam)
+    db.commit()
+    db.refresh(exam)
+    return exam
+
+
+@router.put("/{exam_id}", response_model=DynamicExamOut)
+def update_exam(
+    exam_id: str,
+    body: DynamicExamUpdate,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    _require_admin(user_id, db)
+    exam = db.query(DynamicExam).filter(DynamicExam.id == exam_id).first()
+    if not exam:
+        raise HTTPException(status_code=404, detail="Exam not found")
+    if body.name is not None:
+        exam.name = body.name
+    if body.slug is not None:
+        if body.slug != exam.slug:
+            if db.query(DynamicExam).filter(DynamicExam.slug == body.slug).first():
+                raise HTTPException(status_code=409, detail=f"Slug '{body.slug}' already exists")
+        exam.slug = body.slug
+    if exam.status == 'published':
+        exam.status = 'draft'
+    db.commit()
+    db.refresh(exam)
+    return exam
+
+
+@router.put("/{exam_id}/status", response_model=DynamicExamOut)
+def set_exam_status(
+    exam_id: str,
+    body: dict,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    _require_admin(user_id, db)
+    status = body.get('status')
+    if status not in VALID_STATUSES:
+        raise HTTPException(status_code=400, detail=f"Invalid status '{status}'")
+    exam = db.query(DynamicExam).filter(DynamicExam.id == exam_id).first()
+    if not exam:
+        raise HTTPException(status_code=404, detail="Exam not found")
+    exam.status = status
     db.commit()
     db.refresh(exam)
     return exam
@@ -84,13 +215,12 @@ def create_exam(
 def delete_exam(
     exam_id: str,
     user_id: str = Depends(get_current_user_id),
-    db:      Session = Depends(get_db),
+    db: Session = Depends(get_db),
 ):
     _require_admin(user_id, db)
     exam = db.query(DynamicExam).filter(DynamicExam.id == exam_id).first()
     if not exam:
         raise HTTPException(status_code=404, detail="Exam not found")
-    # Cascade-delete its subjects
     db.query(DynamicSubject).filter(DynamicSubject.exam_id == exam.slug).delete()
     db.delete(exam)
     db.commit()

@@ -75,7 +75,7 @@ class ChapterCreate(BaseModel):
     subsections:      List[Any] = []
 
 class ChapterStatusUpdate(BaseModel):
-    status: str  # "published" or "rejected"
+    status: str  # "published", "rejected", "pending_delete", or "draft"
 
 class ChapterContentUpdate(BaseModel):
     exam_id:          Optional[str]      = None
@@ -164,11 +164,17 @@ class PYQPaperOut(PYQPaperCreate):
 class DynamicExamCreate(BaseModel):
     name: str
     slug: str
+    status: str = 'draft'
+
+class DynamicExamUpdate(BaseModel):
+    name: Optional[str] = None
+    slug: Optional[str] = None
 
 class DynamicExamOut(BaseModel):
     id:         str
     name:       str
     slug:       str
+    status:     str
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
@@ -177,12 +183,19 @@ class DynamicSubjectCreate(BaseModel):
     exam_id: str
     name:    str
     slug:    str
+    status:  str = 'draft'
+
+class DynamicSubjectUpdate(BaseModel):
+    exam_id: Optional[str] = None
+    name:    Optional[str] = None
+    slug:    Optional[str] = None
 
 class DynamicSubjectOut(BaseModel):
     id:         str
     exam_id:    str
     name:       str
     slug:       str
+    status:     str
     created_at: datetime
 
     model_config = ConfigDict(from_attributes=True)
