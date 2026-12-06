@@ -63,6 +63,7 @@ export default function AdminPanel() {
   const [dynExams,     setDynExams]     = useState([])
   const [dynSubs,      setDynSubs]      = useState([])
   const [examsLoading, setExamsLoading] = useState(false)
+  const [examsOffline, setExamsOffline] = useState(false)
   const [savingExam,   setSavingExam]   = useState(false)
   const [savingSub,    setSavingSub]    = useState(false)
   const [deletingExam, setDeletingExam] = useState(null)
@@ -199,12 +200,15 @@ export default function AdminPanel() {
   const loadDynExams = useCallback(async () => {
     if (!isAuthed) return
     setExamsLoading(true)
+    setExamsOffline(false)
     Promise.all([api.getDynamicExams(), api.getDynamicSubjects()])
       .then(([exams, subs]) => {
         setDynExams(Array.isArray(exams) ? exams : [])
         setDynSubs(Array.isArray(subs) ? subs : [])
       })
-      .catch(() => {})
+      .catch(err => {
+        if (err.message === 'Failed to fetch') setExamsOffline(true)
+      })
       .finally(() => setExamsLoading(false))
   }, [isAuthed])
 
@@ -218,7 +222,9 @@ export default function AdminPanel() {
     const slug = examForm.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     api.createDynamicExam(t, { name: examForm.name.trim(), slug })
       .then(exam => { setDynExams(prev => [...prev, exam]); setExamForm({ name: '' }) })
-      .catch(err => alert(err.message || 'Failed — slug may already exist'))
+      .catch(err => alert(err.message === 'Failed to fetch'
+        ? 'Backend is waking up — please wait ~30 seconds and try again.'
+        : (err.message || 'Failed — slug may already exist')))
       .finally(() => setSavingExam(false))
   }
 
@@ -230,7 +236,9 @@ export default function AdminPanel() {
     const slug = subForm.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
     api.createDynamicSubject(t, { exam_id: subForm.exam_id, name: subForm.name.trim(), slug })
       .then(sub => { setDynSubs(prev => [...prev, sub]); setSubForm(prev => ({ ...prev, name: '' })) })
-      .catch(err => alert(err.message || 'Failed to create subject'))
+      .catch(err => alert(err.message === 'Failed to fetch'
+        ? 'Backend is waking up — please wait ~30 seconds and try again.'
+        : (err.message || 'Failed to create subject')))
       .finally(() => setSavingSub(false))
   }
 
@@ -683,6 +691,17 @@ export default function AdminPanel() {
 
       {/* Exams & Subjects Tab */}
       {activeTab === 'exams' && (
+        <div>
+          {examsOffline && (
+            <div style={{ background: '#fef3c7', border: '1px solid #f59e0b', borderRadius: '10px', padding: '0.75rem 1rem', marginBottom: '1.25rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem' }}>
+              <span style={{ fontSize: '0.84rem', color: '#92400e' }}>
+                Backend is waking up (Render free tier sleeps after 15 min of inactivity). Please wait ~30 seconds…
+              </span>
+              <button onClick={loadDynExams} style={{ padding: '0.35rem 0.8rem', background: '#f59e0b', color: 'white', border: 'none', borderRadius: '7px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', flexShrink: 0 }}>
+                Retry
+              </button>
+            </div>
+          )}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
           <div>
             <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.25rem' }}>
@@ -781,6 +800,7 @@ export default function AdminPanel() {
               })}
             </div>
           </div>
+        </div>
         </div>
       )}
 
