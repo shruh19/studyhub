@@ -1,6 +1,6 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Shield, RefreshCw, Trash2, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X, BarChart2, ExternalLink, Plus, Pencil, CheckCircle, XCircle, Flag } from 'lucide-react'
+import { Shield, RefreshCw, Trash2, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X, BarChart2, ExternalLink, Plus, Pencil, CheckCircle, XCircle, Flag, ChevronLeft, ChevronRight } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
 import { API_BASE } from '../../config'
 import { useCurrentAffairs } from '../../hooks/useCurrentAffairs'
@@ -9,6 +9,7 @@ import { api } from '../../api/studyhubApi'
 
 const BASE = `${API_BASE}/api/admin`
 const GA_ID = import.meta.env.VITE_GA_ID
+const CA_PAGE_SIZE = 15
 
 function subjectName(examId, subjectId) {
   for (const exam of EXAMS) {
@@ -48,6 +49,11 @@ export default function AdminPanel() {
   const [feedbackItems, setFeedbackItems] = useState([])
   const [feedbackLoading, setFeedbackLoading] = useState(false)
   const [resolvingFeedback, setResolvingFeedback] = useState(null)
+  const [caSearch,     setCaSearch]     = useState('')
+  const [caStatus,     setCaStatus]     = useState('all')
+  const [caExam,       setCaExam]       = useState('all')
+  const [caCategory,   setCaCategory]   = useState('all')
+  const [caPage,       setCaPage]       = useState(1)
   const navigate = useNavigate()
   const { articles, deleteArticle } = useCurrentAffairs({ adminMode: true })
 
@@ -141,6 +147,26 @@ export default function AdminPanel() {
       .then(() => setFeedbackItems(prev => prev.filter(f => f.id !== id)))
       .catch(() => {})
   }
+
+  const caCategories = useMemo(() => [...new Set(articles.map(a => a.category).filter(Boolean))].sort(), [articles])
+
+  const caFiltered = useMemo(() => {
+    const q = caSearch.trim().toLowerCase()
+    return [...articles]
+      .sort((a, b) => new Date(b.date) - new Date(a.date))
+      .filter(a => {
+        if (caStatus !== 'all' && a.status !== caStatus) return false
+        if (caExam !== 'all' && a.examType !== caExam && !(caExam === 'Both' && a.examType === 'Both')) return false
+        if (caCategory !== 'all' && a.category !== caCategory) return false
+        if (q && !a.title.toLowerCase().includes(q) && !(a.category || '').toLowerCase().includes(q)) return false
+        return true
+      })
+  }, [articles, caSearch, caStatus, caExam, caCategory])
+
+  const caTotalPages = Math.max(1, Math.ceil(caFiltered.length / CA_PAGE_SIZE))
+  const caSafePage   = Math.min(caPage, caTotalPages)
+  const caPageSlice  = caFiltered.slice((caSafePage - 1) * CA_PAGE_SIZE, caSafePage * CA_PAGE_SIZE)
+  const caReset      = () => setCaPage(1)
 
   if (!isAuthed) {
     return (
@@ -437,30 +463,98 @@ export default function AdminPanel() {
       {/* Current Affairs Tab */}
       {activeTab === 'current-affairs' && (
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
-            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>{articles.length} article{articles.length !== 1 ? 's' : ''} total · {articles.filter(a => a.status === 'published').length} published · {articles.filter(a => a.status === 'draft').length} drafts</span>
+          {/* Header */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              {articles.length} total · {articles.filter(a => a.status === 'published').length} published · {articles.filter(a => a.status === 'draft').length} drafts
+            </span>
             <button onClick={() => navigate('/admin/current-affairs/new')} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: '#6366f1', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>
               <Plus size={14} /> New Article
             </button>
           </div>
+
+          {/* Search */}
+          <div style={{ position: 'relative', marginBottom: '0.75rem' }}>
+            <Search size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }} />
+            <input
+              value={caSearch}
+              onChange={e => { setCaSearch(e.target.value); caReset() }}
+              placeholder="Search by title…"
+              style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.55rem 2rem 0.55rem 2.2rem', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+              onFocus={e => e.target.style.borderColor = '#6366f1'} onBlur={e => e.target.style.borderColor = '#e2e8f0'}
+            />
+            {caSearch && (
+              <button onClick={() => { setCaSearch(''); caReset() }} style={{ position: 'absolute', right: '0.6rem', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', display: 'flex', padding: '2px' }}>
+                <X size={14} />
+              </button>
+            )}
+          </div>
+
+          {/* Filter row */}
+          <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.1rem', flexWrap: 'wrap' }}>
+            {/* Status */}
+            {[{ id: 'all', label: 'All' }, { id: 'published', label: '● Published' }, { id: 'draft', label: '○ Draft' }].map(f => (
+              <button key={f.id} onClick={() => { setCaStatus(f.id); caReset() }} style={{ padding: '0.3rem 0.75rem', borderRadius: '999px', border: '1.5px solid', borderColor: caStatus === f.id ? '#6366f1' : '#e2e8f0', background: caStatus === f.id ? '#6366f1' : 'white', color: caStatus === f.id ? 'white' : '#475569', fontSize: '0.78rem', fontWeight: 500, cursor: 'pointer' }}>
+                {f.label}
+              </button>
+            ))}
+            <div style={{ width: '1px', background: '#e2e8f0', margin: '0 2px' }} />
+            {/* Exam */}
+            {[{ id: 'all', label: 'All Exams' }, { id: 'KAS', label: 'KAS' }, { id: 'UPSC', label: 'UPSC' }, { id: 'Both', label: 'Common' }].map(f => (
+              <button key={f.id} onClick={() => { setCaExam(f.id); caReset() }} style={{ padding: '0.3rem 0.75rem', borderRadius: '999px', border: '1.5px solid', borderColor: caExam === f.id ? '#0ea5e9' : '#e2e8f0', background: caExam === f.id ? '#0ea5e9' : 'white', color: caExam === f.id ? 'white' : '#475569', fontSize: '0.78rem', fontWeight: 500, cursor: 'pointer' }}>
+                {f.label}
+              </button>
+            ))}
+            <div style={{ width: '1px', background: '#e2e8f0', margin: '0 2px' }} />
+            {/* Category */}
+            <select
+              value={caCategory}
+              onChange={e => { setCaCategory(e.target.value); caReset() }}
+              style={{ padding: '0.3rem 0.75rem', borderRadius: '999px', border: `1.5px solid ${caCategory !== 'all' ? '#8b5cf6' : '#e2e8f0'}`, background: caCategory !== 'all' ? '#8b5cf6' : 'white', color: caCategory !== 'all' ? 'white' : '#475569', fontSize: '0.78rem', cursor: 'pointer', outline: 'none' }}
+            >
+              <option value="all">All Topics</option>
+              {caCategories.map(c => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+
+          {/* Results info */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
+            <span style={{ fontSize: '0.78rem', color: '#94a3b8' }}>
+              {caFiltered.length} article{caFiltered.length !== 1 ? 's' : ''} · page {caSafePage} of {caTotalPages}
+            </span>
+            {(caSearch || caStatus !== 'all' || caExam !== 'all' || caCategory !== 'all') && (
+              <button onClick={() => { setCaSearch(''); setCaStatus('all'); setCaExam('all'); setCaCategory('all'); caReset() }} style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', background: 'none', border: '1px solid #e2e8f0', borderRadius: '999px', padding: '0.2rem 0.6rem', cursor: 'pointer', fontSize: '0.73rem', color: '#64748b' }}>
+                <X size={11} /> Clear
+              </button>
+            )}
+          </div>
+
           <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
             {articles.length === 0 ? (
               <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
                 <TrendingUp size={32} style={{ opacity: 0.3, marginBottom: '0.75rem', display: 'block', margin: '0 auto 0.75rem' }} />
                 <p style={{ fontSize: '0.875rem' }}>No articles yet. Click "New Article" to create one.</p>
               </div>
+            ) : caFiltered.length === 0 ? (
+              <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.875rem' }}>No articles match these filters.</div>
             ) : (
-              [...articles].sort((a, b) => new Date(b.date) - new Date(a.date)).map((article, i) => (
-                <div key={article.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.85rem 1.1rem', borderBottom: i < articles.length - 1 ? '1px solid #f1f5f9' : 'none', transition: 'background 0.1s' }}
+              caPageSlice.map((article, i) => (
+                <div key={article.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1.1rem', borderBottom: i < caPageSlice.length - 1 ? '1px solid #f1f5f9' : 'none', transition: 'background 0.1s' }}
                   onMouseEnter={e => e.currentTarget.style.background = '#fafbff'}
                   onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
                 >
-                  <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: article.status === 'published' ? '#10b981' : '#e2e8f0', flexShrink: 0 }} />
+                  <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: article.status === 'published' ? '#10b981' : '#e2e8f0', flexShrink: 0 }} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: '0.875rem', fontWeight: 600, color: '#1e293b', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{article.title}</div>
-                    <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '1px' }}>{article.date} · {article.category} · {article.examType}</div>
+                    <div style={{ fontSize: '0.73rem', color: '#94a3b8', marginTop: '1px', display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                      <span>{article.date}</span>
+                      <span style={{ color: '#e2e8f0' }}>·</span>
+                      <span>{article.category}</span>
+                      <span style={{ color: '#e2e8f0' }}>·</span>
+                      <span>{article.examType}</span>
+                    </div>
                   </div>
-                  <span style={{ background: article.status === 'published' ? '#f0fdf4' : '#f8fafc', color: article.status === 'published' ? '#16a34a' : '#94a3b8', borderRadius: '999px', padding: '2px 9px', fontSize: '0.72rem', fontWeight: 600, flexShrink: 0 }}>
+                  <span style={{ background: article.status === 'published' ? '#f0fdf4' : '#f8fafc', color: article.status === 'published' ? '#16a34a' : '#94a3b8', borderRadius: '999px', padding: '2px 8px', fontSize: '0.7rem', fontWeight: 600, flexShrink: 0 }}>
                     {article.status}
                   </span>
                   <button onClick={() => navigate(`/admin/current-affairs/${article.id}`)} style={{ background: 'none', border: '1px solid #e2e8f0', borderRadius: '6px', cursor: 'pointer', color: '#6366f1', padding: '4px 8px', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
@@ -473,6 +567,33 @@ export default function AdminPanel() {
               ))
             )}
           </div>
+
+          {/* Pagination */}
+          {caTotalPages > 1 && (
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.3rem', marginTop: '1.25rem', flexWrap: 'wrap' }}>
+              <button onClick={() => setCaPage(p => Math.max(1, p - 1))} disabled={caSafePage === 1} style={{ minWidth: '32px', height: '32px', border: '1.5px solid #e2e8f0', borderRadius: '7px', background: 'white', cursor: caSafePage === 1 ? 'default' : 'pointer', color: caSafePage === 1 ? '#cbd5e1' : '#475569', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <ChevronLeft size={14} />
+              </button>
+              {Array.from({ length: caTotalPages }, (_, i) => i + 1)
+                .filter(p => p === 1 || p === caTotalPages || Math.abs(p - caSafePage) <= 2)
+                .reduce((acc, p, idx, arr) => {
+                  if (idx > 0 && p - arr[idx - 1] > 1) acc.push('…')
+                  acc.push(p); return acc
+                }, [])
+                .map((p, i) => p === '…'
+                  ? <span key={`e${i}`} style={{ padding: '0 4px', color: '#94a3b8', fontSize: '0.82rem' }}>…</span>
+                  : <button key={p} onClick={() => setCaPage(p)} style={{ minWidth: '32px', height: '32px', border: `1.5px solid ${p === caSafePage ? '#6366f1' : '#e2e8f0'}`, borderRadius: '7px', background: p === caSafePage ? '#6366f1' : 'white', color: p === caSafePage ? 'white' : '#475569', cursor: 'pointer', fontSize: '0.82rem', fontWeight: p === caSafePage ? 700 : 400, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>{p}</button>
+                )}
+              <button onClick={() => setCaPage(p => Math.min(caTotalPages, p + 1))} disabled={caSafePage === caTotalPages} style={{ minWidth: '32px', height: '32px', border: '1.5px solid #e2e8f0', borderRadius: '7px', background: 'white', cursor: caSafePage === caTotalPages ? 'default' : 'pointer', color: caSafePage === caTotalPages ? '#cbd5e1' : '#475569', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          )}
+          {caTotalPages > 1 && (
+            <div style={{ textAlign: 'center', marginTop: '0.5rem', fontSize: '0.75rem', color: '#94a3b8' }}>
+              {(caSafePage - 1) * CA_PAGE_SIZE + 1}–{Math.min(caSafePage * CA_PAGE_SIZE, caFiltered.length)} of {caFiltered.length}
+            </div>
+          )}
         </div>
       )}
 
