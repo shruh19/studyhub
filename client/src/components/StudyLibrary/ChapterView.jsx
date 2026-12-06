@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { ArrowLeft, ArrowRight, ChevronLeft, Bookmark, FileText, Sparkles, CheckCircle, Share2, Home, X, Pencil, Users, Trash2, Youtube } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, Bookmark, FileText, Sparkles, CheckCircle, Share2, Home, X, Pencil, Users, Trash2, Youtube, Flag } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
 import AIPanel from '../AIAssistant/AssistantPanel'
 import { useNotes } from '../../hooks/useNotes'
@@ -11,6 +11,7 @@ import { useShareCount } from '../../hooks/useShareCount'
 import { useAuth } from '../../context/AuthContext'
 import PricingModal from '../Premium/PricingModal'
 import { usePageSEO } from '../../hooks/usePageSEO'
+import { api } from '../../api/studyhubApi'
 import { API_BASE } from '../../config'
 
 const BASE = `${API_BASE}/api/community`
@@ -32,6 +33,9 @@ export default function ChapterView() {
   const [sharingState, setSharingState] = useState('idle') // 'idle' | 'sharing' | 'done' | 'error'
   const [showPricing, setShowPricing] = useState(false)
   const [removingShare, setRemovingShare] = useState(false)
+  const [feedbackModal, setFeedbackModal] = useState(false)
+  const [feedbackForm, setFeedbackForm] = useState({ issueType: '', description: '' })
+  const [feedbackState, setFeedbackState] = useState('idle') // 'idle' | 'submitting' | 'done' | 'error'
 
   const exam = EXAMS.find(e => e.id === examId)
   const subject = exam?.data.subjects.find(s => s.id === subjectId)
@@ -208,8 +212,30 @@ export default function ChapterView() {
     setRemovingShare(false)
   }
 
-  const goTo = (ch) => navigate(`/library/${ch.examId}/${ch.subjectId}/${ch.chapterId}`)
-  const bookmarkKey = `${examId}/${subjectId}/${chapterId}`
+  const handleSubmitFeedback = async () => {
+    if (!feedbackForm.issueType || !feedbackForm.description.trim()) return
+    setFeedbackState('submitting')
+    const token = localStorage.getItem('studyhub_token')
+    try {
+      await api.submitFeedback(token, {
+        chapter_id:    chapterId,
+        chapter_title: chapter.title,
+        exam_id:       examId || chapter.examId || chapter.exam_id || '',
+        exam_name:     exam?.name || exam?.fullName || examId || '',
+        subject_id:    subjectId || chapter.subjectId || chapter.subject_id || '',
+        subject_name:  effectiveSubject?.name || subjectId || '',
+        issue_type:    feedbackForm.issueType,
+        description:   feedbackForm.description.trim(),
+      })
+      setFeedbackState('done')
+      setTimeout(() => { setFeedbackModal(false); setFeedbackState('idle'); setFeedbackForm({ issueType: '', description: '' }) }, 2000)
+    } catch {
+      setFeedbackState('error')
+      setTimeout(() => setFeedbackState('idle'), 3000)
+    }
+  }
+
+  const goTo = (ch) => navigate(`/library/${ch.examId}/${ch.subjectId}/${ch.chapterId}`)  const bookmarkKey = `${examId}/${subjectId}/${chapterId}`
   const isAlreadyShared = Boolean(customChapter?.communityId) || sharingState === 'done'
   const isOwnCommunityChapter = communityChapter?.authorId === user?.id
 
@@ -317,6 +343,9 @@ export default function ChapterView() {
             <button onClick={handleNativeShare} style={btnStyle(shared)}>
               <Share2 size={14} />
               {shared ? 'Copied!' : 'Share'}
+            </button>
+            <button onClick={() => setFeedbackModal(true)} style={{ ...btnStyle(false), color: '#94a3b8', fontSize: '0.78rem' }} title="Report incorrect information">
+              <Flag size={13} /> Report
             </button>
           </div>
         </div>
@@ -518,6 +547,95 @@ export default function ChapterView() {
 
       {/* Pricing modal */}
       {showPricing && <PricingModal wordsUsed={0} onClose={() => setShowPricing(false)} />}
+
+      {/* Feedback modal */}
+      {feedbackModal && (
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '1rem' }}>
+          <div style={{ background: 'white', borderRadius: '14px', padding: '1.5rem', width: '100%', maxWidth: '460px', boxShadow: '0 20px 60px rgba(0,0,0,0.25)' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '1rem' }}>
+              <div>
+                <h3 style={{ fontWeight: 700, color: '#1e293b', fontSize: '1rem', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <Flag size={15} color="#dc2626" /> Report an Issue
+                </h3>
+                <p style={{ fontSize: '0.78rem', color: '#64748b', margin: 0 }}>Help us improve — tell us what's wrong</p>
+              </div>
+              <button onClick={() => { setFeedbackModal(false); setFeedbackState('idle'); setFeedbackForm({ issueType: '', description: '' }) }} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', display: 'flex', padding: '2px' }}>
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Pre-filled chapter context */}
+            <div style={{ background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '8px', padding: '0.65rem 0.85rem', marginBottom: '1rem', fontSize: '0.78rem', color: '#475569' }}>
+              <div><strong>Chapter:</strong> {chapter.title}</div>
+              {exam && <div style={{ marginTop: '0.2rem' }}><strong>Exam:</strong> {exam.name} · <strong>Subject:</strong> {effectiveSubject?.name || subjectId}</div>}
+            </div>
+
+            {feedbackState === 'done' ? (
+              <div style={{ textAlign: 'center', padding: '1.5rem 0', color: '#059669' }}>
+                <div style={{ fontSize: '2rem', marginBottom: '0.4rem' }}>✅</div>
+                <div style={{ fontWeight: 600 }}>Feedback submitted!</div>
+                <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.2rem' }}>Admin will review and fix this shortly.</div>
+              </div>
+            ) : (
+              <>
+                <div style={{ marginBottom: '0.9rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '0.35rem' }}>
+                    Issue Type <span style={{ color: '#dc2626' }}>*</span>
+                  </label>
+                  <select
+                    value={feedbackForm.issueType}
+                    onChange={e => setFeedbackForm(f => ({ ...f, issueType: e.target.value }))}
+                    style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.6rem 0.75rem', fontSize: '0.875rem', outline: 'none', background: 'white', color: feedbackForm.issueType ? '#1e293b' : '#94a3b8', cursor: 'pointer' }}
+                    onFocus={e => e.target.style.borderColor = '#6366f1'} onBlur={e => e.target.style.borderColor = '#e2e8f0'}
+                  >
+                    <option value="">Select issue type…</option>
+                    <option value="incorrect_info">Incorrect information</option>
+                    <option value="outdated_content">Outdated content</option>
+                    <option value="missing_information">Missing important information</option>
+                    <option value="typo_grammar">Typo or grammar error</option>
+                    <option value="broken_formatting">Broken formatting</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div style={{ marginBottom: '1.1rem' }}>
+                  <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '0.35rem' }}>
+                    Description <span style={{ color: '#dc2626' }}>*</span>
+                    <span style={{ fontWeight: 400, color: '#94a3b8', marginLeft: '0.3rem' }}>What is incorrect and what should it say?</span>
+                  </label>
+                  <textarea
+                    value={feedbackForm.description}
+                    onChange={e => setFeedbackForm(f => ({ ...f, description: e.target.value }))}
+                    placeholder="e.g. The 73rd Amendment date is listed as 1990, but it was enacted in 1992…"
+                    rows={4}
+                    style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.65rem', fontSize: '0.875rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box', lineHeight: 1.6 }}
+                    onFocus={e => e.target.style.borderColor = '#6366f1'} onBlur={e => e.target.style.borderColor = '#e2e8f0'}
+                  />
+                </div>
+
+                {feedbackState === 'error' && (
+                  <div style={{ background: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '7px', padding: '0.5rem 0.75rem', marginBottom: '0.75rem', fontSize: '0.8rem', color: '#dc2626' }}>
+                    Failed to submit. Please try again.
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  <button onClick={() => { setFeedbackModal(false); setFeedbackForm({ issueType: '', description: '' }) }} style={{ flex: 1, padding: '0.65rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: '8px', cursor: 'pointer', fontSize: '0.875rem', color: '#475569' }}>
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSubmitFeedback}
+                    disabled={!feedbackForm.issueType || !feedbackForm.description.trim() || feedbackState === 'submitting'}
+                    style={{ flex: 2, padding: '0.65rem', background: feedbackForm.issueType && feedbackForm.description.trim() ? '#6366f1' : '#e2e8f0', border: 'none', borderRadius: '8px', cursor: feedbackForm.issueType && feedbackForm.description.trim() ? 'pointer' : 'not-allowed', fontSize: '0.875rem', color: feedbackForm.issueType && feedbackForm.description.trim() ? 'white' : '#94a3b8', fontWeight: 600 }}
+                  >
+                    {feedbackState === 'submitting' ? 'Submitting…' : 'Submit Feedback'}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* AI Panel */}
       {aiPanel && <AIPanel selectedText={aiPanel.text} onClose={() => setAiPanel(null)} />}

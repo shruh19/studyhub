@@ -8,6 +8,7 @@ from routes.sections_routes import router as sections_router
 from routes.articles_routes import router as articles_router
 from routes.chapters_routes import router as chapters_router
 from routes.pyq_routes      import router as pyq_router
+from routes.feedback_routes import router as feedback_router
 
 Base.metadata.create_all(bind=engine)
 
@@ -26,6 +27,7 @@ app.include_router(sections_router, prefix="/sections", tags=["Sections"])
 app.include_router(articles_router, prefix="/articles", tags=["Articles"])
 app.include_router(chapters_router, prefix="/chapters", tags=["Chapters"])
 app.include_router(pyq_router,      prefix="/pyq",      tags=["PYQ"])
+app.include_router(feedback_router, prefix="/feedback",  tags=["Feedback"])
 
 
 @app.get("/")

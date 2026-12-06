@@ -44,4 +44,9 @@ export const api = {
   updateChapterStatus:   (token, id, status) => req('PUT',    `/chapters/${id}/status`,       token, { status }),
   updateChapterContent:  (token, id, data)   => req('PUT',    `/chapters/${id}/content`,      token, data),
   adminDeleteChapter:    (token, id)         => req('DELETE', `/chapters/${id}`,              token),
+
+  submitFeedback:        (token, data)       => req('POST',   '/feedback/',                   token, data),
+  getFeedback:           (token)             => req('GET',    '/feedback/',                   token),
+  updateFeedbackStatus:  (token, id, status) => req('PUT',    `/feedback/${id}/status`,       token, { status }),
+  deleteFeedback:        (token, id)         => req('DELETE', `/feedback/${id}`,              token),
 }

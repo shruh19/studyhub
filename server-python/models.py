@@ -65,7 +65,23 @@ class Chapter(Base):
     updated_at       = Column(DateTime,    default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
-class Article(Base):
+class ChapterFeedback(Base):
+    __tablename__ = "chapter_feedback"
+
+    id            = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    chapter_id    = Column(String(100),  nullable=False)
+    chapter_title = Column(String(500),  nullable=False)
+    exam_id       = Column(String(50),   nullable=False)
+    exam_name     = Column(String(100),  nullable=False, default="")
+    subject_id    = Column(String(50),   nullable=False)
+    subject_name  = Column(String(100),  nullable=False, default="")
+    issue_type    = Column(String(50),   nullable=False)
+    description   = Column(Text,         nullable=False)
+    user_id       = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    user_name     = Column(String(255),  nullable=False, default="")
+    user_email    = Column(String(255),  nullable=False, default="")
+    status        = Column(String(20),   nullable=False, default="open")
+    created_at    = Column(DateTime,     default=datetime.utcnow)
     __tablename__ = "articles"
 
     id             = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)

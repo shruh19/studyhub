@@ -105,6 +105,40 @@ class ChapterOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+# ── Feedback ──────────────────────────────────────────────────────────────────
+
+class FeedbackCreate(BaseModel):
+    chapter_id:    str
+    chapter_title: str
+    exam_id:       str
+    exam_name:     str = ""
+    subject_id:    str
+    subject_name:  str = ""
+    issue_type:    str
+    description:   str
+
+class FeedbackStatusUpdate(BaseModel):
+    status: str  # "resolved"
+
+class FeedbackOut(BaseModel):
+    id:            str
+    chapter_id:    str
+    chapter_title: str
+    exam_id:       str
+    exam_name:     str
+    subject_id:    str
+    subject_name:  str
+    issue_type:    str
+    description:   str
+    user_id:       str
+    user_name:     str
+    user_email:    str
+    status:        str
+    created_at:    datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # ── Articles ──────────────────────────────────────────────────────────────────
 
 class ArticleCreate(BaseModel):

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Shield, RefreshCw, Trash2, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X, BarChart2, ExternalLink, Plus, Pencil, CheckCircle, XCircle } from 'lucide-react'
+import { Shield, RefreshCw, Trash2, Users, BookOpen, TrendingUp, FileText, ChevronDown, ChevronUp, Search, X, BarChart2, ExternalLink, Plus, Pencil, CheckCircle, XCircle, Flag } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
 import { API_BASE } from '../../config'
 import { useCurrentAffairs } from '../../hooks/useCurrentAffairs'
@@ -45,6 +45,9 @@ export default function AdminPanel() {
   const [pendingLoading, setPendingLoading] = useState(false)
   const [actioningChapter, setActioningChapter] = useState(null)
   const [expandedPending, setExpandedPending] = useState(null)
+  const [feedbackItems, setFeedbackItems] = useState([])
+  const [feedbackLoading, setFeedbackLoading] = useState(false)
+  const [resolvingFeedback, setResolvingFeedback] = useState(null)
   const navigate = useNavigate()
   const { articles, deleteArticle } = useCurrentAffairs({ adminMode: true })
 
@@ -83,6 +86,20 @@ export default function AdminPanel() {
     if (activeTab === 'pending-chapters') loadPendingChapters()
   }, [activeTab, loadPendingChapters])
 
+  const loadFeedback = useCallback(async () => {
+    if (!isAuthed) return
+    setFeedbackLoading(true)
+    const t = token || localStorage.getItem('studyhub_token')
+    api.getFeedback(t)
+      .then(data => setFeedbackItems(Array.isArray(data) ? data : []))
+      .catch(() => setFeedbackItems([]))
+      .finally(() => setFeedbackLoading(false))
+  }, [isAuthed, token])
+
+  useEffect(() => {
+    if (activeTab === 'feedback') loadFeedback()
+  }, [activeTab, loadFeedback])
+
   const handleLogin = () => {
     if (!input.trim()) return
     setAuthError('')
@@ -105,6 +122,24 @@ export default function AdminPanel() {
       .then(() => setPendingChapters(prev => prev.filter(c => c.id !== id)))
       .catch(() => {})
       .finally(() => setActioningChapter(null))
+  }
+
+  const handleFeedbackResolve = async (id, currentStatus) => {
+    setResolvingFeedback(id)
+    const t = token || localStorage.getItem('studyhub_token')
+    const newStatus = currentStatus === 'resolved' ? 'open' : 'resolved'
+    api.updateFeedbackStatus(t, id, newStatus)
+      .then(updated => setFeedbackItems(prev => prev.map(f => f.id === id ? updated : f)))
+      .catch(() => {})
+      .finally(() => setResolvingFeedback(null))
+  }
+
+  const handleFeedbackDelete = async (id) => {
+    if (!window.confirm('Delete this feedback permanently?')) return
+    const t = token || localStorage.getItem('studyhub_token')
+    api.deleteFeedback(t, id)
+      .then(() => setFeedbackItems(prev => prev.filter(f => f.id !== id)))
+      .catch(() => {})
   }
 
   if (!isAuthed) {
@@ -187,6 +222,7 @@ export default function AdminPanel() {
           { id: 'chapters', label: 'Activity Log', icon: BookOpen },
           { id: 'pending-chapters', label: pendingChapters.length > 0 ? `Pending Chapters (${pendingChapters.length})` : 'Pending Chapters', icon: CheckCircle },
           { id: 'current-affairs', label: 'Current Affairs', icon: TrendingUp },
+          { id: 'feedback', label: feedbackItems.filter(f => f.status === 'open').length > 0 ? `Feedback (${feedbackItems.filter(f => f.status === 'open').length})` : 'Feedback', icon: Flag },
           { id: 'analytics', label: 'Analytics', icon: BarChart2 },
         ].map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{ padding: '0.45rem 1rem', borderRadius: '8px', border: 'none', background: activeTab === tab.id ? 'white' : 'transparent', color: activeTab === tab.id ? '#4f46e5' : '#64748b', fontWeight: activeTab === tab.id ? 700 : 500, cursor: 'pointer', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', boxShadow: activeTab === tab.id ? '0 1px 4px rgba(0,0,0,0.1)' : 'none' }}>
@@ -314,6 +350,83 @@ export default function AdminPanel() {
                       </div>
                     </div>
                   )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Feedback Tab */}
+      {activeTab === 'feedback' && (
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem' }}>
+            <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+              {feedbackItems.filter(f => f.status === 'open').length} open · {feedbackItems.filter(f => f.status === 'resolved').length} resolved
+            </span>
+            <button onClick={loadFeedback} disabled={feedbackLoading} style={{ padding: '0.5rem 0.9rem', border: '1px solid #e2e8f0', borderRadius: '8px', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', color: '#475569' }}>
+              <RefreshCw size={14} style={{ animation: feedbackLoading ? 'spin 1s linear infinite' : 'none' }} /> Refresh
+            </button>
+          </div>
+
+          <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+            {feedbackLoading && <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>Loading…</div>}
+            {!feedbackLoading && feedbackItems.length === 0 && (
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
+                <Flag size={32} style={{ opacity: 0.3, marginBottom: '0.75rem', display: 'block', margin: '0 auto 0.75rem' }} />
+                <p style={{ fontSize: '0.875rem' }}>No feedback submitted yet.</p>
+              </div>
+            )}
+            {feedbackItems.map((fb, i) => {
+              const isOpen = fb.status === 'open'
+              const issueLabels = {
+                incorrect_info: 'Incorrect information',
+                outdated_content: 'Outdated content',
+                missing_information: 'Missing information',
+                typo_grammar: 'Typo / grammar',
+                broken_formatting: 'Broken formatting',
+                other: 'Other',
+              }
+              return (
+                <div key={fb.id} style={{ borderBottom: i < feedbackItems.length - 1 ? '1px solid #f1f5f9' : 'none', padding: '1rem 1.1rem', display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    {/* Chapter + location */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.3rem', flexWrap: 'wrap' }}>
+                      <span style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.875rem' }}>{fb.chapter_title}</span>
+                      <span style={{ background: isOpen ? '#fef2f2' : '#f0fdf4', color: isOpen ? '#dc2626' : '#16a34a', fontSize: '0.68rem', fontWeight: 700, padding: '1px 7px', borderRadius: '999px' }}>
+                        {isOpen ? 'OPEN' : 'RESOLVED'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '0.78rem', color: '#64748b', marginBottom: '0.4rem', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <span>{fb.exam_name || fb.exam_id} › {fb.subject_name || fb.subject_id}</span>
+                      <span style={{ color: '#cbd5e1' }}>·</span>
+                      <span style={{ background: '#ede9fe', color: '#6d28d9', borderRadius: '999px', padding: '1px 7px', fontSize: '0.72rem', fontWeight: 600 }}>
+                        {issueLabels[fb.issue_type] || fb.issue_type}
+                      </span>
+                      <span style={{ color: '#cbd5e1' }}>·</span>
+                      <span>by <strong>{fb.user_name}</strong> ({fb.user_email})</span>
+                      <span style={{ color: '#cbd5e1' }}>·</span>
+                      <span>{new Date(fb.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</span>
+                    </div>
+                    <div style={{ fontSize: '0.85rem', color: '#374151', background: '#f8fafc', borderRadius: '7px', padding: '0.55rem 0.75rem', lineHeight: 1.6 }}>
+                      {fb.description}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0, flexDirection: 'column', alignItems: 'flex-end' }}>
+                    <button
+                      onClick={() => handleFeedbackResolve(fb.id, fb.status)}
+                      disabled={resolvingFeedback === fb.id}
+                      style={{ padding: '0.4rem 0.75rem', background: isOpen ? '#f0fdf4' : '#f8fafc', border: `1px solid ${isOpen ? '#bbf7d0' : '#e2e8f0'}`, borderRadius: '7px', cursor: 'pointer', fontSize: '0.78rem', color: isOpen ? '#16a34a' : '#64748b', fontWeight: 600, whiteSpace: 'nowrap' }}
+                    >
+                      {resolvingFeedback === fb.id ? '…' : isOpen ? '✓ Mark Resolved' : '↩ Reopen'}
+                    </button>
+                    <button
+                      onClick={() => handleFeedbackDelete(fb.id)}
+                      style={{ padding: '0.4rem 0.5rem', background: 'white', border: '1px solid #fca5a5', borderRadius: '7px', cursor: 'pointer', color: '#dc2626', display: 'flex', alignItems: 'center' }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
                 </div>
               )
             })}
