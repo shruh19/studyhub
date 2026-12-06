@@ -49,4 +49,6 @@ export const api = {
   getFeedback:           (token)             => req('GET',    '/feedback/',                   token),
   updateFeedbackStatus:  (token, id, status) => req('PUT',    `/feedback/${id}/status`,       token, { status }),
   deleteFeedback:        (token, id)         => req('DELETE', `/feedback/${id}`,              token),
+
+  searchYoutube:         (q, limit = 2)      => req('GET',    `/youtube/search?q=${encodeURIComponent(q)}&limit=${limit}`, null),
 }

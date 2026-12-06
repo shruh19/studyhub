@@ -65,6 +65,15 @@ class Chapter(Base):
     updated_at       = Column(DateTime,    default=datetime.utcnow, onupdate=datetime.utcnow)
 
 
+class YoutubeCache(Base):
+    __tablename__ = "youtube_cache"
+
+    id         = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    search_key = Column(String(255), unique=True, nullable=False, index=True)
+    videos     = Column(JSONB, nullable=False, default=list)
+    cached_at  = Column(DateTime, default=datetime.utcnow)
+
+
 class ChapterFeedback(Base):
     __tablename__ = "chapter_feedback"
 

@@ -1,5 +1,5 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { ArrowLeft, ArrowRight, ChevronLeft, Bookmark, FileText, Sparkles, CheckCircle, Share2, Home, X, Pencil, Users, Trash2, PlayCircle, Flag } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
 import AIPanel from '../AIAssistant/AssistantPanel'
@@ -36,6 +36,9 @@ export default function ChapterView() {
   const [feedbackModal, setFeedbackModal] = useState(false)
   const [feedbackForm, setFeedbackForm] = useState({ issueType: '', description: '' })
   const [feedbackState, setFeedbackState] = useState('idle') // 'idle' | 'submitting' | 'done' | 'error'
+  const [ytVideos, setYtVideos] = useState([])
+  const [ytPlaying, setYtPlaying] = useState(null) // videoId currently expanded
+  const ytFetched = useRef(false)
 
   const exam = EXAMS.find(e => e.id === examId)
   const subject = exam?.data.subjects.find(s => s.id === subjectId)
@@ -73,6 +76,16 @@ export default function ChapterView() {
       .then(setAllCommunityChapters)
       .catch(() => [])
   }, [examId])
+
+  // Fetch YouTube videos once per chapter
+  useEffect(() => {
+    if (!chapter || ytFetched.current) return
+    ytFetched.current = true
+    const query = `${chapter.title} ${exam?.name || 'KAS'} exam preparation`
+    api.searchYoutube(query, 2)
+      .then(vids => setYtVideos(Array.isArray(vids) ? vids : []))
+      .catch(() => {})
+  }, [chapter, exam])
 
   const allChapters = exam?.data.subjects.flatMap(s => {
     const builtin = s.chapters.map(c => ({ examId, subjectId: s.id, chapterId: c.id, title: c.title }))
@@ -456,6 +469,69 @@ export default function ChapterView() {
             Select any text to highlight it, add a note, or ask AI
           </span>
         </div>
+
+        {/* Related YouTube Videos */}
+        {ytVideos.length > 0 && (
+          <div style={{ marginTop: '2.5rem', paddingTop: '1.75rem', borderTop: '2px solid #f1f5f9' }}>
+            <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#1e293b', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <PlayCircle size={17} color="#dc2626" /> Related Videos
+              <span style={{ fontSize: '0.72rem', fontWeight: 400, color: '#94a3b8', marginLeft: '0.25rem' }}>from YouTube</span>
+            </h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '0.9rem' }}>
+              {ytVideos.map(v => (
+                <div key={v.videoId} style={{ border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden', background: 'white' }}>
+                  {ytPlaying === v.videoId ? (
+                    <div style={{ position: 'relative', paddingBottom: '56.25%', background: '#000' }}>
+                      <iframe
+                        src={`https://www.youtube.com/embed/${v.videoId}?autoplay=1`}
+                        title={v.title}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 'none' }}
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      onClick={() => setYtPlaying(v.videoId)}
+                      style={{ position: 'relative', paddingBottom: '56.25%', background: '#000', cursor: 'pointer', overflow: 'hidden' }}
+                    >
+                      <img
+                        src={v.thumbnail}
+                        alt={v.title}
+                        style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.9 }}
+                      />
+                      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <div style={{ width: '48px', height: '48px', borderRadius: '50%', background: 'rgba(220,38,38,0.9)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <div style={{ width: 0, height: 0, borderTop: '9px solid transparent', borderBottom: '9px solid transparent', borderLeft: '15px solid white', marginLeft: '3px' }} />
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <div style={{ padding: '0.65rem 0.85rem' }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#1e293b', lineHeight: 1.4, marginBottom: '0.25rem', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                      {v.title}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <span style={{ fontSize: '0.72rem', color: '#64748b' }}>{v.channelName}</span>
+                      <a
+                        href={`https://www.youtube.com/watch?v=${v.videoId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={e => e.stopPropagation()}
+                        style={{ fontSize: '0.72rem', color: '#6366f1', textDecoration: 'none' }}
+                      >
+                        YouTube ↗
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '0.6rem' }}>
+              Videos sourced from YouTube · All rights belong to their respective creators
+            </p>
+          </div>
+        )}
 
         {/* Previous Year Questions */}
         {chapter.previousYearQs?.length > 0 && (
