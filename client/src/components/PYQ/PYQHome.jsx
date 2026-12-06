@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { FileText, ExternalLink, Download, AlertCircle } from 'lucide-react'
 import { PYQ_PRELIMS, PYQ_MAINS, PYQ_SOURCES } from '../../data/pyqData'
+import { api } from '../../api/studyhubApi'
 import AdSlot from '../AdSlot'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000'
@@ -127,14 +128,37 @@ function YearSection({ cycleData }) {
 function KASContent() {
   const [tab,     setTab]     = useState('prelims')
   const [selYear, setSelYear] = useState('2026')
+  const [dbPapers, setDbPapers] = useState([])
 
-  const data       = tab === 'prelims' ? PYQ_PRELIMS : PYQ_MAINS
-  const years      = data.map(d => d.year)
+  // Fetch DB-added papers for current exam+stage and merge with hardcoded
+  useEffect(() => {
+    api.getPYQPapers('kas', tab)
+      .then(p => setDbPapers(Array.isArray(p) ? p : []))
+      .catch(() => setDbPapers([]))
+  }, [tab])
+
+  const hardcoded = tab === 'prelims' ? PYQ_PRELIMS : PYQ_MAINS
+
+  // Merge: add DB papers into their year groups (or new groups)
+  const dbByYear = {}
+  dbPapers.forEach(p => {
+    if (!dbByYear[p.year]) dbByYear[p.year] = []
+    dbByYear[p.year].push({ id: p.id, name: p.name, lang: p.lang, source: p.source, url: p.url, download: p.download, note: p.note || undefined })
+  })
+  const merged = hardcoded.map(yr => ({
+    ...yr,
+    papers: [...yr.papers, ...(dbByYear[yr.year] || [])],
+  }))
+  Object.entries(dbByYear).forEach(([year, papers]) => {
+    if (!merged.find(y => y.year === year)) merged.push({ year, papers })
+  })
+  merged.sort((a, b) => Number(b.year) - Number(a.year))
+  const years      = merged.map(d => d.year)
   const activeYear = years.includes(selYear) ? selYear : years[0]
-  const cycleData  = data.find(d => d.year === activeYear)
+  const cycleData  = merged.find(d => d.year === activeYear)
 
-  const totalYears  = new Set([...PYQ_PRELIMS.map(d => d.year), ...PYQ_MAINS.map(d => d.year)]).size
-  const totalPapers = [...PYQ_PRELIMS, ...PYQ_MAINS].reduce((s, c) => s + c.papers.length, 0)
+  const totalYears  = new Set(merged.flatMap(d => [d.year])).size
+  const totalPapers = merged.reduce((s, c) => s + c.papers.length, 0)
 
   return (
     <>
@@ -157,7 +181,7 @@ function KASContent() {
       <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.25rem', background: '#f1f5f9', borderRadius: '10px', padding: '4px', width: 'fit-content' }}>
         {[{ id: 'prelims', label: 'Prelims' }, { id: 'mains', label: 'Mains' }].map(t => (
           <button key={t.id}
-            onClick={() => { setTab(t.id); setSelYear(t.id === 'prelims' ? PYQ_PRELIMS[0].year : PYQ_MAINS[0].year) }}
+            onClick={() => { setTab(t.id); setSelYear(t.id === 'prelims' ? (PYQ_PRELIMS[0]?.year || '') : (PYQ_MAINS[0]?.year || '')) }}
             style={{ padding: '0.45rem 1.25rem', borderRadius: '8px', border: 'none', background: tab === t.id ? 'white' : 'transparent', color: tab === t.id ? '#4f46e5' : '#64748b', fontWeight: tab === t.id ? 700 : 500, cursor: 'pointer', fontSize: '0.875rem', boxShadow: tab === t.id ? '0 1px 4px rgba(0,0,0,0.1)' : 'none', transition: 'all 0.15s' }}
           >
             {t.label}
@@ -209,7 +233,27 @@ function KASContent() {
 }
 
 function IASContent() {
-  return (
+  const [tab,     setTab]     = useState('prelims')
+  const [selYear, setSelYear] = useState('')
+  const [dbPapers, setDbPapers] = useState([])
+
+  useEffect(() => {
+    api.getPYQPapers('ias', tab)
+      .then(p => { const data = Array.isArray(p) ? p : []; setDbPapers(data); if (data.length) setSelYear(data[0].year) })
+      .catch(() => setDbPapers([]))
+  }, [tab])
+
+  const dbByYear = {}
+  dbPapers.forEach(p => {
+    if (!dbByYear[p.year]) dbByYear[p.year] = []
+    dbByYear[p.year].push({ id: p.id, name: p.name, lang: p.lang, source: p.source, url: p.url, download: p.download, note: p.note || undefined })
+  })
+  const merged = Object.entries(dbByYear).map(([year, papers]) => ({ year, papers })).sort((a, b) => Number(b.year) - Number(a.year))
+  const years      = merged.map(d => d.year)
+  const activeYear = years.includes(selYear) ? selYear : years[0]
+  const cycleData  = merged.find(d => d.year === activeYear)
+
+  if (dbPapers.length === 0) return (
     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '40vh', textAlign: 'center', padding: '2rem' }}>
       <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>📚</div>
       <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.5rem' }}>IAS / UPSC Papers — Coming Soon</h2>
@@ -217,6 +261,30 @@ function IASContent() {
         UPSC Civil Services Prelims and Mains papers will be added here. Check back soon.
       </p>
     </div>
+  )
+
+  return (
+    <>
+      <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '1.25rem', background: '#f1f5f9', borderRadius: '10px', padding: '4px', width: 'fit-content' }}>
+        {[{ id: 'prelims', label: 'Prelims' }, { id: 'mains', label: 'Mains' }].map(t => (
+          <button key={t.id} onClick={() => setTab(t.id)}
+            style={{ padding: '0.45rem 1.25rem', borderRadius: '8px', border: 'none', background: tab === t.id ? 'white' : 'transparent', color: tab === t.id ? '#4f46e5' : '#64748b', fontWeight: tab === t.id ? 700 : 500, cursor: 'pointer', fontSize: '0.875rem', boxShadow: tab === t.id ? '0 1px 4px rgba(0,0,0,0.1)' : 'none' }}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {years.length > 0 && (
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', flexWrap: 'wrap' }}>
+          {years.map(y => (
+            <button key={y} onClick={() => setSelYear(y)}
+              style={{ padding: '0.35rem 0.9rem', borderRadius: '999px', border: '1.5px solid', borderColor: activeYear === y ? '#6366f1' : '#e2e8f0', background: activeYear === y ? '#6366f1' : 'white', color: activeYear === y ? 'white' : '#475569', fontSize: '0.84rem', fontWeight: activeYear === y ? 700 : 500, cursor: 'pointer' }}>
+              {y}
+            </button>
+          ))}
+        </div>
+      )}
+      {cycleData && <YearSection cycleData={cycleData} />}
+    </>
   )
 }
 

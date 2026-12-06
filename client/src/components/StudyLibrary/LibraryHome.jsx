@@ -36,6 +36,8 @@ export default function LibraryHome() {
   const [communityChapters, setCommunityChapters] = useState([])
   const [query, setQuery] = useState('')
   const [expandedSubjects, setExpandedSubjects] = useState({})
+  const [dynExams, setDynExams] = useState([])
+  const [dynSubs,  setDynSubs]  = useState([])
 
   const SHOW_LIMIT = 5
 
@@ -43,6 +45,19 @@ export default function LibraryHome() {
     title: `${selectedExam.name} Study Library — Chapters & Notes`,
     description: `Browse ${selectedExam.name} syllabus chapters and study notes. Indian History, Polity, Geography, Economy, Environment and more — free online.`,
   })
+
+  useEffect(() => {
+    api.getDynamicExams()
+      .then(data => setDynExams(Array.isArray(data) ? data : []))
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    if (!selectedExam) return
+    api.getDynamicSubjects(selectedExam.id)
+      .then(data => setDynSubs(Array.isArray(data) ? data : []))
+      .catch(() => setDynSubs([]))
+  }, [selectedExam?.id])
 
   useEffect(() => {
     api.getPublishedChapters(selectedExam.id)
@@ -60,11 +75,28 @@ export default function LibraryHome() {
       .catch(() => setCommunityChapters([]))
   }, [selectedExam.id])
 
+  // Merge hardcoded exams with dynamic exams
+  const allExams = useMemo(() => [
+    ...EXAMS,
+    ...dynExams.map(e => ({
+      id: e.slug,
+      name: e.name,
+      data: { subjects: [] },   // built-in subjects are empty; dynSubs provides them
+    })),
+  ], [dynExams])
+
+  // For the selected exam, combine built-in subjects with dynamic subjects
+  const effectiveSubjects = useMemo(() => {
+    const builtin = selectedExam?.data?.subjects || []
+    const dynamic = dynSubs.map(s => ({ id: s.slug, name: s.name, chapters: [] }))
+    return [...builtin, ...dynamic]
+  }, [selectedExam, dynSubs])
+
   // Flat list of all chapters for search
   const allChapters = useMemo(() => {
     const items = []
-    for (const subject of selectedExam.data.subjects) {
-      for (const ch of subject.chapters) {
+    for (const subject of effectiveSubjects) {
+      for (const ch of (subject.chapters || [])) {
         items.push({ id: ch.id, title: ch.title, subjectName: subject.name, subjectId: subject.id, examId: selectedExam.id, type: 'builtin', keyPoints: ch.keyPoints || [] })
       }
       for (const ch of customChapters.filter(c => c.examId === selectedExam.id && c.subjectId === subject.id)) {
@@ -75,7 +107,7 @@ export default function LibraryHome() {
       }
     }
     return items
-  }, [selectedExam, customChapters, communityChapters])
+  }, [selectedExam, effectiveSubjects, customChapters, communityChapters])
 
   const searchResults = useMemo(() => rankChapters(allChapters, query), [allChapters, query])
   const isSearching = query.trim().length > 0
@@ -93,7 +125,7 @@ export default function LibraryHome() {
 
       {/* Exam Selector */}
       <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
-        {EXAMS.map(exam => (
+        {allExams.map(exam => (
           <button
             key={exam.id}
             onClick={() => { setSelectedExam(exam); setQuery('') }}
@@ -175,7 +207,7 @@ export default function LibraryHome() {
       ) : (
         /* Normal subjects grid */
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '1rem' }}>
-          {selectedExam.data.subjects.map(subject => {
+          {effectiveSubjects.map(subject => {
             const userChapters = customChapters.filter(c => c.examId === selectedExam.id && c.subjectId === subject.id)
             const sharedChapters = communityChapters.filter(c => c.subjectId === subject.id)
             const totalChapters = subject.chapters.length + userChapters.length + sharedChapters.length

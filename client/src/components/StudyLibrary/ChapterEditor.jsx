@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { ArrowLeft, Plus, Trash2, Save, BookOpen, ChevronDown, ChevronUp, PlayCircle } from 'lucide-react'
 import { useCustomChapters } from '../../hooks/useCustomChapters'
@@ -53,9 +53,25 @@ export default function ChapterEditor({ adminMode = false }) {
   const [submitted, setSubmitted] = useState(false)
   const [saving,    setSaving]    = useState(false)
   const [showDelete, setShowDelete] = useState(false)
+  const [dynExams, setDynExams] = useState([])
+  const [dynSubs,  setDynSubs]  = useState([])
 
-  const selExam    = EXAMS.find(e => e.id === selExamId) || EXAMS[0]
-  const selSubject = selExam.data.subjects.find(s => s.id === selSubjId) || selExam.data.subjects[0]
+  // Load dynamic exams+subjects for admin mode exam/subject picker
+  useEffect(() => {
+    if (!adminMode) return
+    api.getDynamicExams().then(d => setDynExams(Array.isArray(d) ? d : [])).catch(() => {})
+  }, [adminMode])
+
+  useEffect(() => {
+    if (!adminMode) return
+    api.getDynamicSubjects(selExamId).then(d => setDynSubs(Array.isArray(d) ? d : [])).catch(() => {})
+  }, [adminMode, selExamId])
+
+  const selExam           = EXAMS.find(e => e.id === selExamId) || dynExams.find(e => e.slug === selExamId) || null
+  const builtinSubjects   = selExam?.data?.subjects || []
+  const dynamicSubjects   = dynSubs.map(s => ({ id: s.slug, name: s.name }))
+  const allSubjects       = [...builtinSubjects, ...dynamicSubjects]
+  const selSubject        = allSubjects.find(s => s.id === selSubjId) || allSubjects[0] || null
 
   const effectiveExamId    = adminMode ? selExamId    : (examId    || existing?.examId)
   const effectiveSubjectId = adminMode ? selSubjId    : (subjectId || existing?.subjectId)
@@ -200,10 +216,17 @@ export default function ChapterEditor({ adminMode = false }) {
             <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#7e22ce', marginBottom: '0.3rem' }}>Exam</label>
             <select
               value={selExamId}
-              onChange={e => { setSelExamId(e.target.value); setSelSubjId(EXAMS.find(ex => ex.id === e.target.value)?.data.subjects[0].id || '') }}
+              onChange={e => { setSelExamId(e.target.value); setSelSubjId('') }}
               style={{ ...inputStyle, cursor: 'pointer' }}
             >
-              {EXAMS.map(ex => <option key={ex.id} value={ex.id}>{ex.fullName || ex.name}</option>)}
+              <optgroup label="Built-in exams">
+                {EXAMS.map(ex => <option key={ex.id} value={ex.id}>{ex.fullName || ex.name}</option>)}
+              </optgroup>
+              {dynExams.length > 0 && (
+                <optgroup label="Custom exams">
+                  {dynExams.map(ex => <option key={ex.slug} value={ex.slug}>{ex.name}</option>)}
+                </optgroup>
+              )}
             </select>
           </div>
           <div style={{ flex: 1, minWidth: '180px' }}>
@@ -213,7 +236,16 @@ export default function ChapterEditor({ adminMode = false }) {
               onChange={e => setSelSubjId(e.target.value)}
               style={{ ...inputStyle, cursor: 'pointer' }}
             >
-              {selExam.data.subjects.map(s => <option key={s.id} value={s.id}>{s.icon} {s.name}</option>)}
+              {builtinSubjects.length > 0 && (
+                <optgroup label="Built-in subjects">
+                  {builtinSubjects.map(s => <option key={s.id} value={s.id}>{s.icon} {s.name}</option>)}
+                </optgroup>
+              )}
+              {dynamicSubjects.length > 0 && (
+                <optgroup label="Custom subjects">
+                  {dynamicSubjects.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </optgroup>
+              )}
             </select>
           </div>
           <div style={{ flex: 1, minWidth: '180px' }}>

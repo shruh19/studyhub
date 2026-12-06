@@ -1,7 +1,13 @@
-from fastapi import APIRouter, HTTPException, Query
+from typing import List, Optional
+from fastapi import APIRouter, HTTPException, Query, Depends
 from fastapi.responses import Response
 import httpx
 from urllib.parse import urlparse, unquote
+from sqlalchemy.orm import Session
+from database import get_db
+from models import PYQPaper, User
+from schemas import PYQPaperCreate, PYQPaperOut
+from auth import get_current_user_id
 
 router = APIRouter()
 
@@ -40,16 +46,12 @@ async def proxy_pdf(url: str = Query(..., description="Encoded URL of the PDF to
         raise HTTPException(status_code=502, detail="Could not connect to source")
 
     content_type = resp.headers.get('content-type', '').lower()
-    final_url = str(resp.url)
 
-    # Derive a filename from the original URL (handles archive.org wrapping)
-    # For archive.org URLs like /web/TIMESTAMP/https://orig.domain/file.pdf, use the original filename
     orig_path = urlparse(url).path
     path_parts = orig_path.rstrip('/').split('/')
     raw_name = next((p for p in reversed(path_parts) if p), 'paper')
-    raw_name = unquote(raw_name)   # decode %20 etc.
+    raw_name = unquote(raw_name)
     filename = raw_name if '.' in raw_name else raw_name + '.pdf'
-    # Sanitize for Content-Disposition (remove quotes and backslashes)
     filename = filename.replace('"', '').replace('\\', '')
 
     if 'html' in content_type:
@@ -66,3 +68,72 @@ async def proxy_pdf(url: str = Query(..., description="Encoded URL of the PDF to
             'Cache-Control': 'public, max-age=86400',
         },
     )
+
+
+# ── PYQ Paper CRUD ────────────────────────────────────────────────────────────
+
+def _require_admin(user_id: str, db: Session) -> User:
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user or user.role != 'admin':
+        raise HTTPException(status_code=403, detail="Admin only")
+    return user
+
+
+@router.get("/papers", response_model=List[PYQPaperOut])
+def list_papers(
+    exam_id: Optional[str] = Query(None),
+    stage:   Optional[str] = Query(None),
+    db:      Session = Depends(get_db),
+):
+    q = db.query(PYQPaper)
+    if exam_id:
+        q = q.filter(PYQPaper.exam_id == exam_id)
+    if stage:
+        q = q.filter(PYQPaper.stage == stage)
+    return q.order_by(PYQPaper.year.desc(), PYQPaper.created_at).all()
+
+
+@router.post("/papers", response_model=PYQPaperOut)
+def create_paper(
+    body:    PYQPaperCreate,
+    user_id: str = Depends(get_current_user_id),
+    db:      Session = Depends(get_db),
+):
+    _require_admin(user_id, db)
+    paper = PYQPaper(**body.model_dump())
+    db.add(paper)
+    db.commit()
+    db.refresh(paper)
+    return paper
+
+
+@router.put("/papers/{paper_id}", response_model=PYQPaperOut)
+def update_paper(
+    paper_id: str,
+    body:     PYQPaperCreate,
+    user_id:  str = Depends(get_current_user_id),
+    db:       Session = Depends(get_db),
+):
+    _require_admin(user_id, db)
+    paper = db.query(PYQPaper).filter(PYQPaper.id == paper_id).first()
+    if not paper:
+        raise HTTPException(status_code=404, detail="Paper not found")
+    for k, v in body.model_dump().items():
+        setattr(paper, k, v)
+    db.commit()
+    db.refresh(paper)
+    return paper
+
+
+@router.delete("/papers/{paper_id}", status_code=204)
+def delete_paper(
+    paper_id: str,
+    user_id:  str = Depends(get_current_user_id),
+    db:       Session = Depends(get_db),
+):
+    _require_admin(user_id, db)
+    paper = db.query(PYQPaper).filter(PYQPaper.id == paper_id).first()
+    if not paper:
+        raise HTTPException(status_code=404, detail="Paper not found")
+    db.delete(paper)
+    db.commit()

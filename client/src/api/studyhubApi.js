@@ -52,4 +52,17 @@ export const api = {
   deleteFeedback:        (token, id)         => req('DELETE', `/feedback/${id}`,              token),
 
   searchYoutube:         (q, limit = 2)      => req('GET',    `/youtube/search?q=${encodeURIComponent(q)}&limit=${limit}`, null),
+
+  getPYQPapers:          (examId, stage)      => req('GET',    `/pyq/papers?exam_id=${examId}&stage=${stage}`, null),
+  getAllPYQPapers:        (token)             => req('GET',    '/pyq/papers', token),
+  createPYQPaper:        (token, data)        => req('POST',   '/pyq/papers',         token, data),
+  updatePYQPaper:        (token, id, data)    => req('PUT',    `/pyq/papers/${id}`,   token, data),
+  deletePYQPaper:        (token, id)          => req('DELETE', `/pyq/papers/${id}`,   token),
+
+  getDynamicExams:       ()                   => req('GET',    '/exams/',             null),
+  createDynamicExam:     (token, data)        => req('POST',   '/exams/',             token, data),
+  deleteDynamicExam:     (token, id)          => req('DELETE', `/exams/${id}`,        token),
+  getDynamicSubjects:    (examId)             => req('GET',    examId ? `/exams/subjects?exam_id=${examId}` : '/exams/subjects', null),
+  createDynamicSubject:  (token, data)        => req('POST',   '/exams/subjects',     token, data),
+  deleteDynamicSubject:  (token, id)          => req('DELETE', `/exams/subjects/${id}`, token),
 }

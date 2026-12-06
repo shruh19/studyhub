@@ -54,6 +54,21 @@ export default function AdminPanel() {
   const [caExam,       setCaExam]       = useState('all')
   const [caCategory,   setCaCategory]   = useState('all')
   const [caPage,       setCaPage]       = useState(1)
+  const [pyqPapers,   setPyqPapers]   = useState([])
+  const [pyqLoading,  setPyqLoading]  = useState(false)
+  const [deletingPyq, setDeletingPyq] = useState(null)
+  const [savingPyq,   setSavingPyq]   = useState(false)
+  const EMPTY_PYQ = { exam_id: 'kas', stage: 'prelims', year: '', name: '', lang: ['EN', 'KN'], source: 'kpsc', url: '', download: true, note: '' }
+  const [pyqForm, setPyqForm] = useState(EMPTY_PYQ)
+  const [dynExams,     setDynExams]     = useState([])
+  const [dynSubs,      setDynSubs]      = useState([])
+  const [examsLoading, setExamsLoading] = useState(false)
+  const [savingExam,   setSavingExam]   = useState(false)
+  const [savingSub,    setSavingSub]    = useState(false)
+  const [deletingExam, setDeletingExam] = useState(null)
+  const [deletingSub,  setDeletingSub]  = useState(null)
+  const [examForm, setExamForm] = useState({ name: '' })
+  const [subForm,  setSubForm]  = useState({ exam_id: 'kas', name: '' })
   const navigate = useNavigate()
   const { articles, deleteArticle } = useCurrentAffairs({ adminMode: true })
 
@@ -146,6 +161,101 @@ export default function AdminPanel() {
     api.deleteFeedback(t, id)
       .then(() => setFeedbackItems(prev => prev.filter(f => f.id !== id)))
       .catch(() => {})
+  }
+
+  const loadPYQPapers = useCallback(async () => {
+    if (!isAuthed) return
+    setPyqLoading(true)
+    const t = token || localStorage.getItem('studyhub_token')
+    api.getAllPYQPapers(t)
+      .then(data => setPyqPapers(Array.isArray(data) ? data : []))
+      .catch(() => setPyqPapers([]))
+      .finally(() => setPyqLoading(false))
+  }, [isAuthed, token])
+
+  useEffect(() => { if (activeTab === 'pyq') loadPYQPapers() }, [activeTab, loadPYQPapers])
+
+  const handlePYQCreate = async (e) => {
+    e.preventDefault()
+    if (!pyqForm.year.trim() || !pyqForm.name.trim() || !pyqForm.url.trim()) return
+    setSavingPyq(true)
+    const t = token || localStorage.getItem('studyhub_token')
+    api.createPYQPaper(t, { ...pyqForm, note: pyqForm.note || null })
+      .then(paper => { setPyqPapers(prev => [paper, ...prev]); setPyqForm(EMPTY_PYQ) })
+      .catch(err => alert(err.message || 'Failed to save'))
+      .finally(() => setSavingPyq(false))
+  }
+
+  const handlePYQDelete = async (id) => {
+    if (!window.confirm('Delete this paper entry?')) return
+    setDeletingPyq(id)
+    const t = token || localStorage.getItem('studyhub_token')
+    api.deletePYQPaper(t, id)
+      .then(() => setPyqPapers(prev => prev.filter(p => p.id !== id)))
+      .catch(() => {})
+      .finally(() => setDeletingPyq(null))
+  }
+
+  const loadDynExams = useCallback(async () => {
+    if (!isAuthed) return
+    setExamsLoading(true)
+    Promise.all([api.getDynamicExams(), api.getDynamicSubjects()])
+      .then(([exams, subs]) => {
+        setDynExams(Array.isArray(exams) ? exams : [])
+        setDynSubs(Array.isArray(subs) ? subs : [])
+      })
+      .catch(() => {})
+      .finally(() => setExamsLoading(false))
+  }, [isAuthed])
+
+  useEffect(() => { if (activeTab === 'exams') loadDynExams() }, [activeTab, loadDynExams])
+
+  const handleExamCreate = async (e) => {
+    e.preventDefault()
+    if (!examForm.name.trim()) return
+    setSavingExam(true)
+    const t = token || localStorage.getItem('studyhub_token')
+    const slug = examForm.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    api.createDynamicExam(t, { name: examForm.name.trim(), slug })
+      .then(exam => { setDynExams(prev => [...prev, exam]); setExamForm({ name: '' }) })
+      .catch(err => alert(err.message || 'Failed — slug may already exist'))
+      .finally(() => setSavingExam(false))
+  }
+
+  const handleSubCreate = async (e) => {
+    e.preventDefault()
+    if (!subForm.name.trim() || !subForm.exam_id) return
+    setSavingSub(true)
+    const t = token || localStorage.getItem('studyhub_token')
+    const slug = subForm.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+    api.createDynamicSubject(t, { exam_id: subForm.exam_id, name: subForm.name.trim(), slug })
+      .then(sub => { setDynSubs(prev => [...prev, sub]); setSubForm(prev => ({ ...prev, name: '' })) })
+      .catch(err => alert(err.message || 'Failed to create subject'))
+      .finally(() => setSavingSub(false))
+  }
+
+  const handleExamDelete = async (id) => {
+    const exam = dynExams.find(e => e.id === id)
+    if (!window.confirm(`Delete exam "${exam?.name}"? All its subjects will also be removed.`)) return
+    setDeletingExam(id)
+    const t = token || localStorage.getItem('studyhub_token')
+    api.deleteDynamicExam(t, id)
+      .then(() => {
+        setDynExams(prev => prev.filter(e => e.id !== id))
+        if (exam) setDynSubs(prev => prev.filter(s => s.exam_id !== exam.slug))
+      })
+      .catch(() => {})
+      .finally(() => setDeletingExam(null))
+  }
+
+  const handleSubDelete = async (id) => {
+    if (!window.confirm('Delete this subject?')) return
+    setDeletingSub(id)
+    const t = token || localStorage.getItem('studyhub_token')
+    api.deleteDynamicSubject(t, id)
+      .then(() => setDynSubs(prev => prev.filter(s => s.id !== id)))
+      .catch(() => {})
+      .finally(() => setDeletingSub(null))
   }
 
   const caCategories = useMemo(() => [...new Set(articles.map(a => a.category).filter(Boolean))].sort(), [articles])
@@ -249,6 +359,8 @@ export default function AdminPanel() {
           { id: 'pending-chapters', label: pendingChapters.length > 0 ? `Pending Chapters (${pendingChapters.length})` : 'Pending Chapters', icon: CheckCircle },
           { id: 'current-affairs', label: 'Current Affairs', icon: TrendingUp },
           { id: 'feedback', label: feedbackItems.filter(f => f.status === 'open').length > 0 ? `Feedback (${feedbackItems.filter(f => f.status === 'open').length})` : 'Feedback', icon: Flag },
+          { id: 'pyq',    label: 'PYQ Papers',       icon: FileText },
+          { id: 'exams',  label: 'Exams & Subjects', icon: BookOpen },
           { id: 'analytics', label: 'Analytics', icon: BarChart2 },
         ].map(tab => (
           <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{ padding: '0.45rem 1rem', borderRadius: '8px', border: 'none', background: activeTab === tab.id ? 'white' : 'transparent', color: activeTab === tab.id ? '#4f46e5' : '#64748b', fontWeight: activeTab === tab.id ? 700 : 500, cursor: 'pointer', fontSize: '0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem', boxShadow: activeTab === tab.id ? '0 1px 4px rgba(0,0,0,0.1)' : 'none' }}>
@@ -456,6 +568,218 @@ export default function AdminPanel() {
                 </div>
               )
             })}
+          </div>
+        </div>
+      )}
+
+      {/* PYQ Papers Tab */}
+      {activeTab === 'pyq' && (
+        <div>
+          <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.5rem' }}>
+            <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e293b', marginBottom: '1rem' }}>Add Question Paper</h3>
+            <form onSubmit={handlePYQCreate}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '0.75rem' }}>
+                <div>
+                  <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Exam</label>
+                  <select value={pyqForm.exam_id} onChange={e => setPyqForm(p => ({ ...p, exam_id: e.target.value }))}
+                    style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none' }}>
+                    <option value="kas">KAS</option>
+                    <option value="ias">IAS / UPSC</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Stage</label>
+                  <select value={pyqForm.stage} onChange={e => setPyqForm(p => ({ ...p, stage: e.target.value }))}
+                    style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none' }}>
+                    <option value="prelims">Prelims</option>
+                    <option value="mains">Mains</option>
+                  </select>
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Year *</label>
+                  <input value={pyqForm.year} onChange={e => setPyqForm(p => ({ ...p, year: e.target.value }))}
+                    placeholder="e.g. 2024" required
+                    style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Source</label>
+                  <select value={pyqForm.source} onChange={e => setPyqForm(p => ({ ...p, source: e.target.value }))}
+                    style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none' }}>
+                    <option value="kpsc">KPSC Official</option>
+                    <option value="archive">Archive (KPSC)</option>
+                    <option value="pyqsathi">PYQSathi</option>
+                  </select>
+                </div>
+              </div>
+              <div style={{ marginBottom: '0.75rem' }}>
+                <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Paper Name *</label>
+                <input value={pyqForm.name} onChange={e => setPyqForm(p => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Paper I – General Studies" required
+                  style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' }} />
+              </div>
+              <div style={{ marginBottom: '0.75rem' }}>
+                <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>PDF / Page URL *</label>
+                <input value={pyqForm.url} onChange={e => setPyqForm(p => ({ ...p, url: e.target.value }))}
+                  placeholder="https://…" required type="url"
+                  style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' }} />
+              </div>
+              <div style={{ display: 'flex', gap: '1.25rem', alignItems: 'center', marginBottom: '0.75rem', flexWrap: 'wrap' }}>
+                <div>
+                  <span style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, marginRight: '0.5rem' }}>Languages:</span>
+                  {['EN', 'KN'].map(l => (
+                    <label key={l} style={{ marginRight: '0.75rem', fontSize: '0.85rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                      <input type="checkbox" checked={pyqForm.lang.includes(l)}
+                        onChange={e => setPyqForm(p => ({ ...p, lang: e.target.checked ? [...p.lang, l] : p.lang.filter(x => x !== l) }))} />
+                      {l}
+                    </label>
+                  ))}
+                </div>
+                <label style={{ fontSize: '0.85rem', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <input type="checkbox" checked={pyqForm.download}
+                    onChange={e => setPyqForm(p => ({ ...p, download: e.target.checked }))} />
+                  Direct PDF download (via proxy)
+                </label>
+              </div>
+              <div style={{ marginBottom: '1rem' }}>
+                <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Note (optional)</label>
+                <input value={pyqForm.note} onChange={e => setPyqForm(p => ({ ...p, note: e.target.value }))}
+                  placeholder="e.g. Official PDF not yet uploaded"
+                  style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' }} />
+              </div>
+              <button type="submit" disabled={savingPyq}
+                style={{ padding: '0.55rem 1.25rem', background: savingPyq ? '#a5b4fc' : '#6366f1', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 600, fontSize: '0.875rem', cursor: savingPyq ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <Plus size={15} /> {savingPyq ? 'Saving…' : 'Add Paper'}
+              </button>
+            </form>
+          </div>
+          <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+            {pyqLoading && <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>Loading…</div>}
+            {!pyqLoading && pyqPapers.length === 0 && (
+              <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.875rem' }}>No papers added yet.</div>
+            )}
+            {pyqPapers.map((p, i) => (
+              <div key={p.id} style={{ display: 'flex', alignItems: 'center', gap: '1rem', padding: '0.85rem 1.1rem', borderBottom: i < pyqPapers.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b', marginBottom: '2px' }}>{p.name}</div>
+                  <div style={{ fontSize: '0.75rem', color: '#64748b', display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    <span style={{ background: '#ede9fe', color: '#6d28d9', padding: '1px 6px', borderRadius: '999px', fontWeight: 600, fontSize: '0.68rem' }}>{p.exam_id.toUpperCase()}</span>
+                    <span style={{ background: '#f0fdf4', color: '#15803d', padding: '1px 6px', borderRadius: '999px', fontWeight: 600, fontSize: '0.68rem' }}>{p.stage}</span>
+                    <span>{p.year}</span>
+                    <span>·</span>
+                    <span>{p.source}</span>
+                    {p.lang?.length > 0 && <><span>·</span><span>{p.lang.join('/')}</span></>}
+                    {p.download && <span style={{ color: '#10b981' }}>· Direct DL</span>}
+                  </div>
+                </div>
+                <button onClick={() => handlePYQDelete(p.id)} disabled={deletingPyq === p.id}
+                  style={{ padding: '0.4rem 0.75rem', background: 'white', border: '1px solid #fca5a5', borderRadius: '7px', color: '#dc2626', cursor: 'pointer', fontSize: '0.8rem', display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}>
+                  <Trash2 size={13} /> {deletingPyq === p.id ? '…' : 'Delete'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Exams & Subjects Tab */}
+      {activeTab === 'exams' && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem' }}>
+          <div>
+            <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.25rem' }}>
+              <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e293b', marginBottom: '1rem' }}>Add New Exam</h3>
+              <form onSubmit={handleExamCreate}>
+                <div style={{ marginBottom: '0.75rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Exam Name *</label>
+                  <input value={examForm.name} onChange={e => setExamForm({ name: e.target.value })}
+                    placeholder="e.g. Banking, SSC, Railway" required
+                    style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' }} />
+                  {examForm.name && <p style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '0.3rem' }}>
+                    Slug: <strong>{examForm.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}</strong>
+                  </p>}
+                </div>
+                <button type="submit" disabled={savingExam}
+                  style={{ padding: '0.5rem 1rem', background: savingExam ? '#a5b4fc' : '#6366f1', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 600, fontSize: '0.85rem', cursor: savingExam ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <Plus size={14} /> {savingExam ? 'Saving…' : 'Create Exam'}
+                </button>
+              </form>
+            </div>
+            <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+              <div style={{ padding: '0.75rem 1.1rem', borderBottom: '1px solid #f1f5f9', fontSize: '0.82rem', fontWeight: 700, color: '#475569' }}>Dynamic Exams</div>
+              {examsLoading && <div style={{ padding: '1.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>Loading…</div>}
+              {!examsLoading && dynExams.length === 0 && (
+                <div style={{ padding: '1.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>No exams added yet.</div>
+              )}
+              {dynExams.map((ex, i) => (
+                <div key={ex.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1.1rem', borderBottom: i < dynExams.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b' }}>{ex.name}</div>
+                    <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>slug: {ex.slug} · {dynSubs.filter(s => s.exam_id === ex.slug).length} subject(s)</div>
+                  </div>
+                  <button onClick={() => handleExamDelete(ex.id)} disabled={deletingExam === ex.id}
+                    style={{ padding: '0.35rem 0.65rem', background: 'white', border: '1px solid #fca5a5', borderRadius: '7px', color: '#dc2626', cursor: 'pointer', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
+                    <Trash2 size={12} /> {deletingExam === ex.id ? '…' : 'Delete'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.25rem' }}>
+              <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#1e293b', marginBottom: '1rem' }}>Add Subject / Category</h3>
+              <form onSubmit={handleSubCreate}>
+                <div style={{ marginBottom: '0.75rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Exam *</label>
+                  <select value={subForm.exam_id} onChange={e => setSubForm(p => ({ ...p, exam_id: e.target.value }))}
+                    style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none' }}>
+                    <optgroup label="Built-in exams">
+                      <option value="kas">KAS (Karnataka)</option>
+                      <option value="ias">IAS / UPSC</option>
+                    </optgroup>
+                    {dynExams.length > 0 && (
+                      <optgroup label="Custom exams">
+                        {dynExams.map(ex => <option key={ex.id} value={ex.slug}>{ex.name}</option>)}
+                      </optgroup>
+                    )}
+                  </select>
+                </div>
+                <div style={{ marginBottom: '0.75rem' }}>
+                  <label style={{ fontSize: '0.78rem', color: '#64748b', fontWeight: 600, display: 'block', marginBottom: '0.3rem' }}>Subject / Category Name *</label>
+                  <input value={subForm.name} onChange={e => setSubForm(p => ({ ...p, name: e.target.value }))}
+                    placeholder="e.g. General Awareness, Quantitative Aptitude" required
+                    style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.5rem 0.6rem', fontSize: '0.875rem', outline: 'none', boxSizing: 'border-box' }} />
+                  {subForm.name && <p style={{ fontSize: '0.72rem', color: '#94a3b8', marginTop: '0.3rem' }}>
+                    Slug: <strong>{subForm.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}</strong>
+                  </p>}
+                </div>
+                <button type="submit" disabled={savingSub}
+                  style={{ padding: '0.5rem 1rem', background: savingSub ? '#a5b4fc' : '#6366f1', color: 'white', border: 'none', borderRadius: '8px', fontWeight: 600, fontSize: '0.85rem', cursor: savingSub ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                  <Plus size={14} /> {savingSub ? 'Saving…' : 'Add Subject'}
+                </button>
+              </form>
+            </div>
+            <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+              <div style={{ padding: '0.75rem 1.1rem', borderBottom: '1px solid #f1f5f9', fontSize: '0.82rem', fontWeight: 700, color: '#475569' }}>Dynamic Subjects</div>
+              {!examsLoading && dynSubs.length === 0 && (
+                <div style={{ padding: '1.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.85rem' }}>No subjects added yet.</div>
+              )}
+              {dynSubs.map((sub, i) => {
+                const examLabel = (['kas', 'ias'].includes(sub.exam_id)
+                  ? sub.exam_id.toUpperCase()
+                  : dynExams.find(e => e.slug === sub.exam_id)?.name || sub.exam_id)
+                return (
+                  <div key={sub.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1.1rem', borderBottom: i < dynSubs.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b' }}>{sub.name}</div>
+                      <div style={{ fontSize: '0.72rem', color: '#94a3b8' }}>{examLabel} · slug: {sub.slug}</div>
+                    </div>
+                    <button onClick={() => handleSubDelete(sub.id)} disabled={deletingSub === sub.id}
+                      style={{ padding: '0.35rem 0.65rem', background: 'white', border: '1px solid #fca5a5', borderRadius: '7px', color: '#dc2626', cursor: 'pointer', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
+                      <Trash2 size={12} /> {deletingSub === sub.id ? '…' : 'Delete'}
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
       )}

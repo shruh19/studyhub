@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import Column, String, Text, DateTime, ForeignKey
+from sqlalchemy import Column, String, Text, DateTime, ForeignKey, Boolean
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from sqlalchemy.orm import relationship
 from database import Base
@@ -112,3 +112,38 @@ class Article(Base):
     status         = Column(String(20),   nullable=False, default="draft")
     created_at     = Column(DateTime,     default=datetime.utcnow)
     updated_at     = Column(DateTime,     default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+class PYQPaper(Base):
+    __tablename__ = "pyq_papers"
+
+    id         = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    exam_id    = Column(String(10),   nullable=False, index=True)
+    stage      = Column(String(20),   nullable=False)          # 'prelims' | 'mains'
+    year       = Column(String(10),   nullable=False)
+    name       = Column(String(300),  nullable=False)
+    lang       = Column(JSONB,        nullable=False, default=list)
+    source     = Column(String(50),   nullable=False, default='kpsc')
+    url        = Column(String(1000), nullable=False)
+    download   = Column(Boolean,      nullable=False, default=False)
+    note       = Column(Text,         nullable=True)
+    created_at = Column(DateTime,     default=datetime.utcnow)
+
+
+class DynamicExam(Base):
+    __tablename__ = "dynamic_exams"
+
+    id         = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name       = Column(String(200), nullable=False)
+    slug       = Column(String(50),  nullable=False, unique=True, index=True)
+    created_at = Column(DateTime,    default=datetime.utcnow)
+
+
+class DynamicSubject(Base):
+    __tablename__ = "dynamic_subjects"
+
+    id         = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    exam_id    = Column(String(100), nullable=False, index=True)
+    name       = Column(String(200), nullable=False)
+    slug       = Column(String(50),  nullable=False)
+    created_at = Column(DateTime,    default=datetime.utcnow)

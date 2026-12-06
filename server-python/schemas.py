@@ -139,6 +139,55 @@ class FeedbackOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+# ── PYQ Papers ────────────────────────────────────────────────────────────────
+
+class PYQPaperCreate(BaseModel):
+    exam_id:  str
+    stage:    str
+    year:     str
+    name:     str
+    lang:     List[str] = ['EN']
+    source:   str       = 'kpsc'
+    url:      str
+    download: bool      = False
+    note:     Optional[str] = None
+
+class PYQPaperOut(PYQPaperCreate):
+    id:         str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+# ── Dynamic Exams & Subjects ──────────────────────────────────────────────────
+
+class DynamicExamCreate(BaseModel):
+    name: str
+    slug: str
+
+class DynamicExamOut(BaseModel):
+    id:         str
+    name:       str
+    slug:       str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+class DynamicSubjectCreate(BaseModel):
+    exam_id: str
+    name:    str
+    slug:    str
+
+class DynamicSubjectOut(BaseModel):
+    id:         str
+    exam_id:    str
+    name:       str
+    slug:       str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 # ── Articles ──────────────────────────────────────────────────────────────────
 
 class ArticleCreate(BaseModel):
