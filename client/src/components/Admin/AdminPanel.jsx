@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Shield, RefreshCw, Trash2, BookOpen, TrendingUp, FileText,
-  Search, BarChart2, ExternalLink, Plus, Pencil,
+  Search, BarChart2, ExternalLink, Plus, Pencil, Users,
   CheckCircle, XCircle, Flag, ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
@@ -96,6 +96,12 @@ export default function AdminPanel() {
   const [feedbackLoading,   setFeedbackLoading]   = useState(false)
   const [resolvingFeedback, setResolvingFeedback] = useState(null)
 
+  // ── Users ─────────────────────────────────────────────────────────
+  const [allUsers,      setAllUsers]      = useState([])
+  const [usersLoading,  setUsersLoading]  = useState(false)
+  const [deletingUser,  setDeletingUser]  = useState(null)
+  const [userSearch,    setUserSearch]    = useState('')
+
   const isAuthed = Boolean(token) || user?.role === 'admin'
   const jwt = useCallback(() => token || localStorage.getItem('studyhub_token'), [token])
 
@@ -171,6 +177,17 @@ export default function AdminPanel() {
   useEffect(() => { if (activeTab === 'articles')  loadAllArticles()   }, [activeTab, loadAllArticles])
   useEffect(() => { if (activeTab === 'pyq')       loadPYQPapers()     }, [activeTab, loadPYQPapers])
   useEffect(() => { if (activeTab === 'feedback')  loadFeedback()      }, [activeTab, loadFeedback])
+
+  const loadUsers = useCallback(() => {
+    if (!isAuthed) return
+    setUsersLoading(true)
+    api.getAllUsers(jwt())
+      .then(data => setAllUsers(Array.isArray(data) ? data : []))
+      .catch(() => setAllUsers([]))
+      .finally(() => setUsersLoading(false))
+  }, [isAuthed, jwt])
+
+  useEffect(() => { if (activeTab === 'users') loadUsers() }, [activeTab, loadUsers])
 
   // ── Auth ──────────────────────────────────────────────────────────
   const handleLogin = () => {
@@ -419,6 +436,15 @@ export default function AdminPanel() {
       .catch(() => {})
   }
 
+  const handleUserDelete = (id, name) => {
+    if (!window.confirm(`Delete user "${name}" and all their content (notes, chapters)? This cannot be undone.`)) return
+    setDeletingUser(id)
+    api.deleteUser(jwt(), id)
+      .then(() => setAllUsers(prev => prev.filter(u => u.id !== id)))
+      .catch(err => alert(err.message || 'Failed to delete user'))
+      .finally(() => setDeletingUser(null))
+  }
+
   // ── Derived state ─────────────────────────────────────────────────
   const pendingTotal = (pendingReview.exams?.length || 0) + (pendingReview.subjects?.length || 0) + (pendingReview.chapters?.length || 0) + (pendingReview.articles?.length || 0) + (pendingReview.pyq?.length || 0)
 
@@ -529,6 +555,7 @@ export default function AdminPanel() {
           { id: 'chapters',  label: 'Chapters',        icon: FileText },
           { id: 'articles',  label: 'Current Affairs', icon: TrendingUp },
           { id: 'pyq',       label: 'PYQ Papers',      icon: FileText },
+          { id: 'users',     label: 'Users',           icon: Users },
           { id: 'feedback',  label: feedbackItems.filter(f => f.status === 'open').length > 0 ? `Feedback (${feedbackItems.filter(f => f.status === 'open').length})` : 'Feedback', icon: Flag },
           { id: 'analytics', label: 'Analytics',       icon: BarChart2 },
         ].map(tab => (
@@ -1110,6 +1137,87 @@ export default function AdminPanel() {
           </div>
         </div>
       )}
+
+      {/* ─────────────── USERS ─────────────── */}
+      {activeTab === 'users' && (() => {
+        const currentUserId = user?.id || null
+        const q = userSearch.trim().toLowerCase()
+        const filtered = allUsers.filter(u =>
+          !q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+        )
+        return (
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+              <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
+                {allUsers.length} total · {allUsers.filter(u => u.role === 'admin').length} admin · {allUsers.filter(u => u.role !== 'admin').length} users
+              </span>
+              <button onClick={loadUsers} disabled={usersLoading} style={{ padding: '0.5rem 0.9rem', border: '1px solid #e2e8f0', borderRadius: '8px', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', color: '#475569' }}>
+                <RefreshCw size={14} style={{ animation: usersLoading ? 'spin 1s linear infinite' : 'none' }} /> Refresh
+              </button>
+            </div>
+
+            <div style={{ position: 'relative', marginBottom: '1rem' }}>
+              <Search size={14} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8', pointerEvents: 'none' }} />
+              <input
+                value={userSearch}
+                onChange={e => setUserSearch(e.target.value)}
+                placeholder="Search by name or email…"
+                style={{ width: '100%', border: '1.5px solid #e2e8f0', borderRadius: '8px', padding: '0.55rem 2rem 0.55rem 2.2rem', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                onFocus={e => e.target.style.borderColor = '#6366f1'} onBlur={e => e.target.style.borderColor = '#e2e8f0'}
+              />
+            </div>
+
+            <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
+              {usersLoading && <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>Loading…</div>}
+              {!usersLoading && filtered.length === 0 && (
+                <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
+                  <Users size={32} style={{ opacity: 0.3, display: 'block', margin: '0 auto 0.75rem' }} />
+                  <p style={{ fontSize: '0.875rem' }}>No users found.</p>
+                </div>
+              )}
+              {filtered.map((u, i) => {
+                const isSelf  = u.id === currentUserId
+                const isAdmin = u.role === 'admin'
+                return (
+                  <div key={u.id} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.85rem 1.1rem', borderBottom: i < filtered.length - 1 ? '1px solid #f1f5f9' : 'none' }}>
+                    <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: isAdmin ? 'linear-gradient(135deg, #6366f1, #8b5cf6)' : '#f1f5f9', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 700, color: isAdmin ? 'white' : '#64748b' }}>
+                        {u.name.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontWeight: 600, fontSize: '0.875rem', color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        {u.name}
+                        {isAdmin && (
+                          <span style={{ background: '#ede9fe', color: '#6d28d9', borderRadius: '999px', padding: '1px 7px', fontSize: '0.68rem', fontWeight: 700 }}>ADMIN</span>
+                        )}
+                        {isSelf && (
+                          <span style={{ background: '#f0fdf4', color: '#16a34a', borderRadius: '999px', padding: '1px 7px', fontSize: '0.68rem', fontWeight: 700 }}>YOU</span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '1px' }}>
+                        {u.email} · joined {new Date(u.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}
+                      </div>
+                    </div>
+                    {!isAdmin && !isSelf && (
+                      <button
+                        onClick={() => handleUserDelete(u.id, u.name)}
+                        disabled={deletingUser === u.id}
+                        style={{ padding: '0.4rem 0.75rem', background: 'white', border: '1px solid #fca5a5', borderRadius: '7px', color: '#dc2626', cursor: deletingUser === u.id ? 'not-allowed' : 'pointer', fontSize: '0.78rem', display: 'flex', alignItems: 'center', gap: '0.3rem', flexShrink: 0 }}
+                      >
+                        <Trash2 size={13} /> {deletingUser === u.id ? '…' : 'Delete'}
+                      </button>
+                    )}
+                    {(isAdmin || isSelf) && (
+                      <span style={{ fontSize: '0.72rem', color: '#cbd5e1', flexShrink: 0, padding: '0 0.25rem' }}>protected</span>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )
+      })()}
 
       {/* ─────────────── FEEDBACK ─────────────── */}
       {activeTab === 'feedback' && (

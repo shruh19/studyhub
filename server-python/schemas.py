@@ -16,6 +16,11 @@ class UserOut(BaseModel):
     email: str
     role:  str = "user"
 
+class UserAdminOut(UserOut):
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
 class LoginResponse(BaseModel):
     token: str
     user:  UserOut

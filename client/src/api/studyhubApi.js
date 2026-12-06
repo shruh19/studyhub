@@ -80,4 +80,7 @@ export const api = {
   setArticleStatus:         (token, id, status)   => req('PUT',    `/articles/${id}/status`,      token, { status }),
 
   getPendingReview:         (token)              => req('GET',    '/pending/',                   token),
+
+  getAllUsers:              (token)              => req('GET',    '/users/',                     token),
+  deleteUser:              (token, id)           => req('DELETE', `/users/${id}`,               token),
 }

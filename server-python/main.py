@@ -12,6 +12,7 @@ from routes.feedback_routes import router as feedback_router
 from routes.youtube_routes  import router as youtube_router
 from routes.exam_routes     import router as exam_router
 from routes.pending_routes  import router as pending_router
+from routes.users_routes    import router as users_router
 
 Base.metadata.create_all(bind=engine)
 
@@ -34,6 +35,7 @@ app.include_router(feedback_router, prefix="/feedback",  tags=["Feedback"])
 app.include_router(youtube_router,  prefix="/youtube",   tags=["YouTube"])
 app.include_router(exam_router,     prefix="/exams",     tags=["Exams"])
 app.include_router(pending_router,  prefix="/pending",   tags=["Pending"])
+app.include_router(users_router,    prefix="/users",     tags=["Users"])
 
 
 @app.get("/")
