@@ -47,9 +47,10 @@ export default function LibraryHome() {
   })
 
   useEffect(() => {
-    api.getDynamicExams()
+    const load = () => api.getDynamicExams()
       .then(data => setDynExams(Array.isArray(data) ? data : []))
-      .catch(() => {})
+      .catch(() => setTimeout(load, 8000))
+    load()
   }, [])
 
   useEffect(() => {
