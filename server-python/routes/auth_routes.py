@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from passlib.context import CryptContext
 from database import get_db
 from models import User
-from auth import create_token
+from auth import create_token, get_current_user_id
 from schemas import LoginRequest, LoginResponse, UserOut
 
 router = APIRouter()
@@ -36,6 +36,19 @@ def login(body: LoginRequest, db: Session = Depends(get_db)):
         db.commit()
         db.refresh(user)
 
+    token = create_token(str(user.id))
+    return LoginResponse(
+        token=token,
+        user=UserOut(id=str(user.id), name=user.name, email=user.email, role=user.role),
+    )
+
+
+@router.post("/refresh", response_model=LoginResponse)
+def refresh_token(user_id: str = Depends(get_current_user_id), db: Session = Depends(get_db)):
+    """Issue a fresh 90-day token for an already-authenticated user."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(status_code=401, detail="User not found")
     token = create_token(str(user.id))
     return LoginResponse(
         token=token,

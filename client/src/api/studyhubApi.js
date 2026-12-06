@@ -21,6 +21,7 @@ async function req(method, path, token, body) {
 
 export const api = {
   login:          (email, name, password)  => req('POST', '/auth/login',   null,  { email, name, password }),
+  refreshToken:   (token)                 => req('POST', '/auth/refresh', token),
 
   getNotes:       (token)               => req('GET',  '/notes/',        token),
   createNote:     (token, note)         => req('POST', '/notes/',        token, note),

@@ -17,6 +17,28 @@ export function AuthProvider({ children }) {
   const [user,        setUser]        = useState(loadUser)
   const [premiumData, setPremiumData] = useState(() => loadPremium(loadUser()?.id))
 
+  // Silently refresh the token on every app start so the session stays alive
+  // If the token is expired/invalid, clear local state to show the login screen
+  useEffect(() => {
+    const token = loadToken()
+    const stored = loadUser()
+    if (!token || !stored) return
+    api.refreshToken(token)
+      .then(({ token: newToken, user: apiUser }) => {
+        localStorage.setItem('studyhub_token', newToken)
+        const u = { id: apiUser.id, name: apiUser.name, email: apiUser.email, role: apiUser.role || 'user', joinedAt: stored.joinedAt }
+        localStorage.setItem('studyhub_user', JSON.stringify(u))
+        setUser(u)
+      })
+      .catch(() => {
+        // Token truly expired — keep email in a separate key so the login form can pre-fill it
+        if (stored?.email) localStorage.setItem('studyhub_last_email', stored.email)
+        localStorage.removeItem('studyhub_user')
+        localStorage.removeItem('studyhub_token')
+        setUser(null)
+      })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const isPremium = isPremiumActive(premiumData)
   const isAdmin   = user?.role === 'admin'
 
@@ -27,6 +49,7 @@ export function AuthProvider({ children }) {
       localStorage.setItem('studyhub_token', token)
       const u = { id: apiUser.id, name: apiUser.name, email: apiUser.email, role: apiUser.role || 'user', joinedAt: new Date().toISOString() }
       localStorage.setItem('studyhub_user', JSON.stringify(u))
+      localStorage.setItem('studyhub_last_email', apiUser.email)
       setUser(u)
       setPremiumData(loadPremium(apiUser.id))
 

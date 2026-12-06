@@ -5,7 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 export default function AuthModal() {
   const { login } = useAuth()
   const [name,     setName]     = useState('')
-  const [email,    setEmail]    = useState('')
+  const [email,    setEmail]    = useState(() => localStorage.getItem('studyhub_last_email') || '')
   const [password, setPassword] = useState('')
   const [showPw,   setShowPw]   = useState(false)
   const [error,    setError]    = useState('')
