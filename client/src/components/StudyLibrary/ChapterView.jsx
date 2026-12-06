@@ -235,7 +235,8 @@ export default function ChapterView() {
     }
   }
 
-  const goTo = (ch) => navigate(`/library/${ch.examId}/${ch.subjectId}/${ch.chapterId}`)  const bookmarkKey = `${examId}/${subjectId}/${chapterId}`
+  const goTo = (ch) => navigate(`/library/${ch.examId}/${ch.subjectId}/${ch.chapterId}`)
+  const bookmarkKey = `${examId}/${subjectId}/${chapterId}`
   const isAlreadyShared = Boolean(customChapter?.communityId) || sharingState === 'done'
   const isOwnCommunityChapter = communityChapter?.authorId === user?.id
 
