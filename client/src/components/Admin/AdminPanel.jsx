@@ -42,8 +42,9 @@ export default function AdminPanel() {
   const navigate = useNavigate()
 
   // ── Pending Review ──────────────────────────────────────────────
-  const [pendingReview, setPendingReview] = useState({ exams: [], subjects: [], chapters: [], articles: [] })
+  const [pendingReview, setPendingReview] = useState({ exams: [], subjects: [], chapters: [], articles: [], pyq: [] })
   const [pendingLoading, setPendingLoading] = useState(false)
+  const [pendingError, setPendingError] = useState(false)
   const [actioningPending, setActioningPending] = useState(null)
 
   // ── Exams ────────────────────────────────────────────────────────
@@ -109,9 +110,10 @@ export default function AdminPanel() {
   const loadPendingReview = useCallback(() => {
     if (!isAuthed) return
     setPendingLoading(true)
+    setPendingError(false)
     api.getPendingReview(jwt())
-      .then(d => setPendingReview(d || { exams: [], subjects: [], chapters: [], articles: [], pyq: [] }))
-      .catch(() => setPendingReview({ exams: [], subjects: [], chapters: [], articles: [], pyq: [] }))
+      .then(d => { setPendingReview(d || { exams: [], subjects: [], chapters: [], articles: [], pyq: [] }); setPendingError(false) })
+      .catch(() => setPendingError(true))
       .finally(() => setPendingLoading(false))
   }, [isAuthed, jwt])
 
@@ -578,7 +580,14 @@ export default function AdminPanel() {
 
           {pendingLoading && <div style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>Loading…</div>}
 
-          {!pendingLoading && pendingTotal === 0 && (
+          {!pendingLoading && pendingError && (
+            <div style={{ background: '#fef3c7', border: '1px solid #f59e0b', borderRadius: '8px', padding: '0.9rem 1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+              <span style={{ fontSize: '0.85rem', color: '#92400e' }}>Backend is waking up. Please wait ~30 seconds and retry.</span>
+              <button onClick={loadPendingReview} style={{ padding: '0.3rem 0.8rem', background: '#f59e0b', color: 'white', border: 'none', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer' }}>Retry</button>
+            </div>
+          )}
+
+          {!pendingLoading && !pendingError && pendingTotal === 0 && (
             <div style={{ ...card, padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
               <CheckCircle size={32} style={{ opacity: 0.3, display: 'block', margin: '0 auto 0.75rem' }} />
               <p style={{ fontSize: '0.875rem' }}>All caught up! No items pending review.</p>
