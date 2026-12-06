@@ -19,6 +19,7 @@ import AuthModal from './components/Auth/AuthModal'
 import PWAInstallBanner from './components/PWA/PWAInstallBanner'
 import UpdatePrompt from './components/PWA/UpdatePrompt'
 import PYQHome from './components/PYQ/PYQHome'
+import Footer from './components/Footer'
 import { useState, useEffect } from 'react'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { initAnalytics, trackPage } from './analytics'
@@ -77,8 +78,11 @@ function AppShell() {
             <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />
             <Route path="/admin/current-affairs/new" element={<AdminRoute><ArticleEditor /></AdminRoute>} />
             <Route path="/admin/current-affairs/:articleId" element={<AdminRoute><ArticleEditor /></AdminRoute>} />
+            <Route path="/admin/chapters/new" element={<AdminRoute><ChapterEditor adminMode /></AdminRoute>} />
+            <Route path="/admin/chapters/:chapterId/edit" element={<AdminRoute><ChapterEditor adminMode /></AdminRoute>} />
           </Routes>
         </main>
+        <Footer />
       </div>
     </div>
   )

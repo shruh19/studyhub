@@ -77,6 +77,16 @@ class ChapterCreate(BaseModel):
 class ChapterStatusUpdate(BaseModel):
     status: str  # "published" or "rejected"
 
+class ChapterContentUpdate(BaseModel):
+    exam_id:          Optional[str]      = None
+    subject_id:       Optional[str]      = None
+    title:            Optional[str]      = None
+    content:          Optional[str]      = None
+    key_points:       Optional[List[str]] = None
+    previous_year_qs: Optional[List[str]] = None
+    subsections:      Optional[List[Any]] = None
+    author_name:      Optional[str]      = None
+
 class ChapterOut(BaseModel):
     id:               str
     exam_id:          str

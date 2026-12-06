@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { ArrowLeft, ArrowRight, ChevronLeft, Bookmark, FileText, Sparkles, CheckCircle, Share2, Home, X, Pencil, Users, Trash2 } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, Bookmark, FileText, Sparkles, CheckCircle, Share2, Home, X, Pencil, Users, Trash2, Youtube } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
 import AIPanel from '../AIAssistant/AssistantPanel'
 import { useNotes } from '../../hooks/useNotes'
@@ -229,7 +229,7 @@ export default function ChapterView() {
           <span style={{ fontSize: '0.68rem', fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.07em', paddingLeft: '0.5rem', marginBottom: '0.25rem' }}>On this page</span>
           <TocLink label="Overview" targetId="section-main" />
           {chapter.subsections.map(sub => (
-            <TocLink key={sub.id} label={sub.title} targetId={`section-${sub.id}`} />
+            <TocLink key={sub.id} label={sub.type === 'youtube' ? `▶ ${sub.videoTitle || sub.title || 'Video'}` : sub.title} targetId={`section-${sub.id}`} />
           ))}
         </div>
       )}
@@ -361,17 +361,63 @@ export default function ChapterView() {
         </div>
 
         {/* Subsections */}
-        {chapter.subsections?.length > 0 && chapter.subsections.map((sub, si) => (
-          <div key={sub.id} id={`section-${sub.id}`} style={{ marginTop: '2.5rem', paddingTop: '1.75rem', borderTop: '2px solid #f1f5f9' }}>
-            <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e293b', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-              <span style={{ width: '28px', height: '28px', borderRadius: '7px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}>{si + 1}</span>
-              {sub.title}
-            </h2>
-            <div onMouseUp={handleTextSelect} style={{ lineHeight: 1.75, color: '#374151', fontSize: '0.95rem', userSelect: 'text' }}>
-              <MarkdownContent content={sub.content} highlights={highlights} />
+        {chapter.subsections?.length > 0 && chapter.subsections.map((sub, si) => {
+          if (sub.type === 'youtube') {
+            const videoId = (() => {
+              try {
+                const u = new URL(sub.url || '')
+                if (u.hostname.includes('youtu.be')) return u.pathname.slice(1)
+                return u.searchParams.get('v') || null
+              } catch { return null }
+            })()
+            if (!videoId) return null
+            return (
+              <div key={sub.id} id={`section-${sub.id}`} style={{ marginTop: '2.5rem', paddingTop: '1.75rem', borderTop: '2px solid #f1f5f9' }}>
+                <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Youtube size={18} color="#dc2626" />
+                  {sub.videoTitle || 'Video Resource'}
+                </h2>
+                <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, borderRadius: '12px', overflow: 'hidden', background: '#000', marginBottom: '0.6rem' }}>
+                  <iframe
+                    src={`https://www.youtube.com/embed/${videoId}`}
+                    title={sub.videoTitle || 'Video'}
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                    style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', border: 'none' }}
+                  />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.78rem', color: '#64748b', flexWrap: 'wrap' }}>
+                  {sub.channelName && (
+                    <span>Channel: <strong style={{ color: '#475569' }}>{sub.channelName}</strong></span>
+                  )}
+                  <span>·</span>
+                  <a
+                    href={sub.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: '#6366f1', textDecoration: 'none' }}
+                    onMouseEnter={e => e.currentTarget.style.textDecoration = 'underline'}
+                    onMouseLeave={e => e.currentTarget.style.textDecoration = 'none'}
+                  >
+                    View on YouTube ↗
+                  </a>
+                  <span style={{ color: '#94a3b8', fontSize: '0.72rem' }}>· All rights belong to the original creator</span>
+                </div>
+              </div>
+            )
+          }
+          return (
+            <div key={sub.id} id={`section-${sub.id}`} style={{ marginTop: '2.5rem', paddingTop: '1.75rem', borderTop: '2px solid #f1f5f9' }}>
+              <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e293b', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                <span style={{ width: '28px', height: '28px', borderRadius: '7px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontSize: '0.75rem', fontWeight: 700, flexShrink: 0 }}>{si + 1}</span>
+                {sub.title}
+              </h2>
+              <div onMouseUp={handleTextSelect} style={{ lineHeight: 1.75, color: '#374151', fontSize: '0.95rem', userSelect: 'text' }}>
+                <MarkdownContent content={sub.content} highlights={highlights} />
+              </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
 
         {/* Selection hint */}
         <div style={{ marginTop: '1.5rem', padding: '0.75rem 1rem', background: '#faf5ff', border: '1px solid #e9d5ff', borderRadius: '8px', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>

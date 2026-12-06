@@ -38,9 +38,10 @@ export const api = {
   updateArticle:  (token, id, data)    => req('PUT',  `/articles/${id}`,token, data),
   deleteArticle:  (token, id)          => req('DELETE',`/articles/${id}`,token),
 
-  getPublishedChapters: (examId)            => req('GET',    `/chapters/?exam_id=${examId}`, null),
-  getPendingChapters:   (token)             => req('GET',    '/chapters/pending',            token),
-  submitChapter:        (token, data)       => req('POST',   '/chapters/',                   token, data),
-  updateChapterStatus:  (token, id, status) => req('PUT',    `/chapters/${id}/status`,       token, { status }),
-  adminDeleteChapter:   (token, id)         => req('DELETE', `/chapters/${id}`,              token),
+  getPublishedChapters:  (examId)            => req('GET',    `/chapters/?exam_id=${examId}`, null),
+  getPendingChapters:    (token)             => req('GET',    '/chapters/pending',            token),
+  submitChapter:         (token, data)       => req('POST',   '/chapters/',                   token, data),
+  updateChapterStatus:   (token, id, status) => req('PUT',    `/chapters/${id}/status`,       token, { status }),
+  updateChapterContent:  (token, id, data)   => req('PUT',    `/chapters/${id}/content`,      token, data),
+  adminDeleteChapter:    (token, id)         => req('DELETE', `/chapters/${id}`,              token),
 }

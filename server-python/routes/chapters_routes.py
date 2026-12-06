@@ -4,7 +4,7 @@ from datetime import datetime
 from database import get_db
 from models import Chapter, User
 from auth import get_current_user_id
-from schemas import ChapterCreate, ChapterStatusUpdate, ChapterOut
+from schemas import ChapterCreate, ChapterStatusUpdate, ChapterOut, ChapterContentUpdate
 
 router = APIRouter()
 
@@ -103,6 +103,32 @@ def update_status(
     if not chapter:
         raise HTTPException(status_code=404, detail="Chapter not found")
     chapter.status = body.status
+    chapter.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(chapter)
+    return _out(chapter)
+
+
+@router.put("/{chapter_id}/content", response_model=ChapterOut)
+def update_content(
+    chapter_id: str,
+    body: ChapterContentUpdate,
+    user_id: str = Depends(get_current_user_id),
+    db: Session = Depends(get_db),
+):
+    """Admin — update chapter fields (title, content, subsections, etc.)."""
+    _require_admin(user_id, db)
+    chapter = db.query(Chapter).filter(Chapter.id == chapter_id).first()
+    if not chapter:
+        raise HTTPException(status_code=404, detail="Chapter not found")
+    if body.exam_id          is not None: chapter.exam_id          = body.exam_id
+    if body.subject_id       is not None: chapter.subject_id       = body.subject_id
+    if body.title            is not None: chapter.title            = body.title
+    if body.content          is not None: chapter.content          = body.content
+    if body.key_points       is not None: chapter.key_points       = body.key_points
+    if body.previous_year_qs is not None: chapter.previous_year_qs = body.previous_year_qs
+    if body.subsections      is not None: chapter.subsections      = body.subsections
+    if body.author_name      is not None: chapter.author_name      = body.author_name
     chapter.updated_at = datetime.utcnow()
     db.commit()
     db.refresh(chapter)

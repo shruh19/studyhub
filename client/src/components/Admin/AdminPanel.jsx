@@ -202,9 +202,14 @@ export default function AdminPanel() {
             <span style={{ fontSize: '0.82rem', color: '#64748b' }}>
               {pendingChapters.length} chapter{pendingChapters.length !== 1 ? 's' : ''} waiting for review
             </span>
-            <button onClick={loadPendingChapters} disabled={pendingLoading} style={{ padding: '0.5rem 0.9rem', border: '1px solid #e2e8f0', borderRadius: '8px', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', color: '#475569' }}>
-              <RefreshCw size={14} style={{ animation: pendingLoading ? 'spin 1s linear infinite' : 'none' }} /> Refresh
-            </button>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <button onClick={() => navigate('/admin/chapters/new')} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '0.5rem 1rem', background: '#6366f1', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '0.85rem', fontWeight: 600 }}>
+                <Plus size={14} /> Create Chapter
+              </button>
+              <button onClick={loadPendingChapters} disabled={pendingLoading} style={{ padding: '0.5rem 0.9rem', border: '1px solid #e2e8f0', borderRadius: '8px', background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.82rem', color: '#475569' }}>
+                <RefreshCw size={14} style={{ animation: pendingLoading ? 'spin 1s linear infinite' : 'none' }} /> Refresh
+              </button>
+            </div>
           </div>
 
           <div style={{ background: 'white', border: '1px solid #e2e8f0', borderRadius: '12px', overflow: 'hidden' }}>
@@ -253,6 +258,12 @@ export default function AdminPanel() {
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
+                      <button
+                        onClick={() => navigate(`/admin/chapters/${ch.id}/edit`, { state: { chapter: ch } })}
+                        style={{ padding: '0.45rem 0.9rem', background: 'white', border: '1px solid #e2e8f0', borderRadius: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.82rem', color: '#6366f1', fontWeight: 600 }}
+                      >
+                        <Pencil size={14} /> Edit
+                      </button>
                       <button
                         onClick={() => handleChapterAction(ch.id, 'published')}
                         disabled={isActioning}
@@ -592,6 +603,16 @@ export default function AdminPanel() {
       </div>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </>)}
+
+      {/* Footer — Create Chapter button */}
+      <div style={{ marginTop: '2rem', paddingTop: '1.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'center' }}>
+        <button
+          onClick={() => navigate('/admin/chapters/new')}
+          style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.75rem', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: 'white', border: 'none', borderRadius: '10px', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 700, boxShadow: '0 2px 12px rgba(99,102,241,0.3)' }}
+        >
+          <Plus size={16} /> Create New Chapter
+        </button>
+      </div>
     </div>
   )
 }
