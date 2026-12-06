@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { ArrowLeft, Plus, Trash2, Save, BookOpen, ChevronDown, ChevronUp, Youtube } from 'lucide-react'
+import { ArrowLeft, Plus, Trash2, Save, BookOpen, ChevronDown, ChevronUp, PlayCircle } from 'lucide-react'
 import { useCustomChapters } from '../../hooks/useCustomChapters'
 import { useAuth } from '../../context/AuthContext'
 import { api } from '../../api/studyhubApi'
@@ -349,7 +349,7 @@ export default function ChapterEditor({ adminMode = false }) {
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.75rem' }}>
             <div>
               <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '0.3rem' }}>
-                <Youtube size={14} color="#dc2626" /> YouTube Videos <span style={{ fontWeight: 400, color: '#94a3b8' }}>(supplementary — optional)</span>
+                <PlayCircle size={14} color="#dc2626" /> YouTube Videos <span style={{ fontWeight: 400, color: '#94a3b8' }}>(supplementary — optional)</span>
               </label>
               <p style={{ fontSize: '0.75rem', color: '#94a3b8', margin: '0.15rem 0 0' }}>Only public YouTube URLs. Channel name and link to original are always shown.</p>
             </div>

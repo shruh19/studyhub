@@ -1,6 +1,6 @@
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { useState, useEffect } from 'react'
-import { ArrowLeft, ArrowRight, ChevronLeft, Bookmark, FileText, Sparkles, CheckCircle, Share2, Home, X, Pencil, Users, Trash2, Youtube, Flag } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronLeft, Bookmark, FileText, Sparkles, CheckCircle, Share2, Home, X, Pencil, Users, Trash2, PlayCircle, Flag } from 'lucide-react'
 import { EXAMS } from '../../data/kasContent'
 import AIPanel from '../AIAssistant/AssistantPanel'
 import { useNotes } from '../../hooks/useNotes'
@@ -404,7 +404,7 @@ export default function ChapterView() {
             return (
               <div key={sub.id} id={`section-${sub.id}`} style={{ marginTop: '2.5rem', paddingTop: '1.75rem', borderTop: '2px solid #f1f5f9' }}>
                 <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#1e293b', marginBottom: '0.75rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                  <Youtube size={18} color="#dc2626" />
+                  <PlayCircle size={18} color="#dc2626" />
                   {sub.videoTitle || 'Video Resource'}
                 </h2>
                 <div style={{ position: 'relative', paddingBottom: '56.25%', height: 0, borderRadius: '12px', overflow: 'hidden', background: '#000', marginBottom: '0.6rem' }}>
