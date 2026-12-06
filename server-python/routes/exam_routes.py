@@ -23,6 +23,14 @@ def _require_admin(user_id: str, db: Session) -> User:
     return user
 
 
+def _exam_out(e: DynamicExam) -> DynamicExamOut:
+    return DynamicExamOut(id=str(e.id), name=e.name, slug=e.slug, status=e.status, created_at=e.created_at)
+
+
+def _sub_out(s: DynamicSubject) -> DynamicSubjectOut:
+    return DynamicSubjectOut(id=str(s.id), exam_id=s.exam_id, name=s.name, slug=s.slug, status=s.status, created_at=s.created_at)
+
+
 # ── Subjects (all fixed paths before /{exam_id}) ─────────────────────────────
 
 @router.get("/subjects", response_model=List[DynamicSubjectOut])
@@ -34,7 +42,7 @@ def list_subjects_public(
     q = db.query(DynamicSubject).filter(DynamicSubject.status == 'published')
     if exam_id:
         q = q.filter(DynamicSubject.exam_id == exam_id)
-    return q.order_by(DynamicSubject.created_at).all()
+    return [_sub_out(s) for s in q.order_by(DynamicSubject.created_at).all()]
 
 
 @router.get("/subjects/all", response_model=List[DynamicSubjectOut])
@@ -48,7 +56,7 @@ def list_subjects_admin(
     q = db.query(DynamicSubject)
     if exam_id:
         q = q.filter(DynamicSubject.exam_id == exam_id)
-    return q.order_by(DynamicSubject.created_at).all()
+    return [_sub_out(s) for s in q.order_by(DynamicSubject.created_at).all()]
 
 
 @router.post("/subjects", response_model=DynamicSubjectOut, status_code=201)
@@ -58,16 +66,11 @@ def create_subject(
     db: Session = Depends(get_db),
 ):
     _require_admin(user_id, db)
-    sub = DynamicSubject(
-        exam_id=body.exam_id,
-        name=body.name,
-        slug=body.slug,
-        status='draft',
-    )
+    sub = DynamicSubject(exam_id=body.exam_id, name=body.name, slug=body.slug, status='draft')
     db.add(sub)
     db.commit()
     db.refresh(sub)
-    return sub
+    return _sub_out(sub)
 
 
 @router.put("/subjects/{subject_id}", response_model=DynamicSubjectOut)
@@ -91,7 +94,7 @@ def update_subject(
         sub.status = 'draft'
     db.commit()
     db.refresh(sub)
-    return sub
+    return _sub_out(sub)
 
 
 @router.put("/subjects/{subject_id}/status", response_model=DynamicSubjectOut)
@@ -111,7 +114,7 @@ def set_subject_status(
     sub.status = status
     db.commit()
     db.refresh(sub)
-    return sub
+    return _sub_out(sub)
 
 
 @router.delete("/subjects/{subject_id}", status_code=204)
@@ -133,12 +136,7 @@ def delete_subject(
 @router.get("/", response_model=List[DynamicExamOut])
 def list_exams_public(db: Session = Depends(get_db)):
     """Public — returns only published exams."""
-    return (
-        db.query(DynamicExam)
-        .filter(DynamicExam.status == 'published')
-        .order_by(DynamicExam.created_at)
-        .all()
-    )
+    return [_exam_out(e) for e in db.query(DynamicExam).filter(DynamicExam.status == 'published').order_by(DynamicExam.created_at).all()]
 
 
 @router.get("/all", response_model=List[DynamicExamOut])
@@ -148,7 +146,7 @@ def list_exams_admin(
 ):
     """Admin — returns all exams regardless of status."""
     _require_admin(user_id, db)
-    return db.query(DynamicExam).order_by(DynamicExam.created_at).all()
+    return [_exam_out(e) for e in db.query(DynamicExam).order_by(DynamicExam.created_at).all()]
 
 
 @router.post("/", response_model=DynamicExamOut, status_code=201)
@@ -164,7 +162,7 @@ def create_exam(
     db.add(exam)
     db.commit()
     db.refresh(exam)
-    return exam
+    return _exam_out(exam)
 
 
 @router.put("/{exam_id}", response_model=DynamicExamOut)
@@ -189,7 +187,7 @@ def update_exam(
         exam.status = 'draft'
     db.commit()
     db.refresh(exam)
-    return exam
+    return _exam_out(exam)
 
 
 @router.put("/{exam_id}/status", response_model=DynamicExamOut)
@@ -209,7 +207,7 @@ def set_exam_status(
     exam.status = status
     db.commit()
     db.refresh(exam)
-    return exam
+    return _exam_out(exam)
 
 
 @router.delete("/{exam_id}", status_code=204)
