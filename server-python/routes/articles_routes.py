@@ -4,7 +4,7 @@ from datetime import datetime
 from database import get_db
 from models import Article, User
 from auth import get_current_user_id
-from schemas import ArticleCreate, ArticleUpdate, ArticleOut
+from schemas import ArticleCreate, ArticleUpdate, ArticleOut, StatusBody
 
 router = APIRouter()
 
@@ -71,9 +71,9 @@ def update_article(article_id: str, body: ArticleUpdate, user_id: str = Depends(
 
 
 @router.put("/{article_id}/status", response_model=ArticleOut)
-def set_article_status(article_id: str, body: dict, user_id: str = Depends(get_current_user_id), db: Session = Depends(get_db)):
+def set_article_status(article_id: str, body: StatusBody, user_id: str = Depends(get_current_user_id), db: Session = Depends(get_db)):
     _require_admin(user_id, db)
-    status = body.get('status')
+    status = body.status
     if status not in ('draft', 'published', 'pending_delete', 'rejected'):
         raise HTTPException(status_code=400, detail=f"Invalid status '{status}'")
     art = db.query(Article).filter(Article.id == article_id).first()

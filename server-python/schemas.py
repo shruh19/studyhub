@@ -3,6 +3,10 @@ from typing import Optional, List, Any
 from datetime import datetime
 
 
+class StatusBody(BaseModel):
+    status: str
+
+
 # ── Auth ──────────────────────────────────────────────────────────────────────
 
 class LoginRequest(BaseModel):

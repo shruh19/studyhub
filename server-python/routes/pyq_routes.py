@@ -7,7 +7,7 @@ from datetime import datetime
 from sqlalchemy.orm import Session
 from database import get_db
 from models import PYQPaper, User
-from schemas import PYQPaperCreate, PYQPaperUpdate, PYQPaperOut
+from schemas import PYQPaperCreate, PYQPaperUpdate, PYQPaperOut, StatusBody
 from auth import get_current_user_id
 
 router = APIRouter()
@@ -168,12 +168,12 @@ def update_paper(
 @router.put("/papers/{paper_id}/status", response_model=PYQPaperOut)
 def set_paper_status(
     paper_id: str,
-    body:     dict,
+    body:     StatusBody,
     user_id:  str = Depends(get_current_user_id),
     db:       Session = Depends(get_db),
 ):
     _require_admin(user_id, db)
-    status = body.get('status')
+    status = body.status
     if status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status '{status}'")
     paper = db.query(PYQPaper).filter(PYQPaper.id == paper_id).first()

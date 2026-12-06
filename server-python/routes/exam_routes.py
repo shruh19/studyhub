@@ -7,6 +7,7 @@ from models import DynamicExam, DynamicSubject, User
 from schemas import (
     DynamicExamCreate, DynamicExamUpdate, DynamicExamOut,
     DynamicSubjectCreate, DynamicSubjectUpdate, DynamicSubjectOut,
+    StatusBody,
 )
 from auth import get_current_user_id
 
@@ -96,12 +97,12 @@ def update_subject(
 @router.put("/subjects/{subject_id}/status", response_model=DynamicSubjectOut)
 def set_subject_status(
     subject_id: str,
-    body: dict,
+    body: StatusBody,
     user_id: str = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
     _require_admin(user_id, db)
-    status = body.get('status')
+    status = body.status
     if status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status '{status}'")
     sub = db.query(DynamicSubject).filter(DynamicSubject.id == subject_id).first()
@@ -194,12 +195,12 @@ def update_exam(
 @router.put("/{exam_id}/status", response_model=DynamicExamOut)
 def set_exam_status(
     exam_id: str,
-    body: dict,
+    body: StatusBody,
     user_id: str = Depends(get_current_user_id),
     db: Session = Depends(get_db),
 ):
     _require_admin(user_id, db)
-    status = body.get('status')
+    status = body.status
     if status not in VALID_STATUSES:
         raise HTTPException(status_code=400, detail=f"Invalid status '{status}'")
     exam = db.query(DynamicExam).filter(DynamicExam.id == exam_id).first()
