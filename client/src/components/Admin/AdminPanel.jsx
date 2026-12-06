@@ -104,7 +104,7 @@ export default function AdminPanel() {
   const [userSearch,    setUserSearch]    = useState('')
 
   const isAuthed = Boolean(token) || user?.role === 'admin'
-  const jwt = useCallback(() => token || localStorage.getItem('studyhub_token'), [token])
+  const jwt = useCallback(() => localStorage.getItem('studyhub_token') || token, [token])
 
   // ── Load functions ────────────────────────────────────────────────
   const loadPendingReview = useCallback(() => {
