@@ -44,6 +44,19 @@ export default function ChapterView() {
   const subject = exam?.data.subjects.find(s => s.id === subjectId)
   const builtinChapter = subject?.chapters.find(c => c.id === chapterId)
   const customChapter = !builtinChapter ? getCustomChapter(chapterId) : null
+  const [dynExamName, setDynExamName] = useState('')
+  const [dynSubjectName, setDynSubjectName] = useState('')
+
+  // Resolve names for dynamic (non-hardcoded) exams/subjects
+  useEffect(() => {
+    if (exam) return
+    api.getDynamicExams()
+      .then(list => { const e = list.find(x => x.slug === examId); if (e) setDynExamName(e.name) })
+      .catch(() => {})
+    api.getDynamicSubjects(examId)
+      .then(list => { const s = list.find(x => x.slug === subjectId); if (s) setDynSubjectName(s.name) })
+      .catch(() => {})
+  }, [examId, subjectId, exam])
 
   // Load community chapter if not found locally
   useEffect(() => {
@@ -61,9 +74,9 @@ export default function ChapterView() {
   )
 
   usePageSEO({
-    title: chapter ? `${chapter.title} — ${effectiveSubject?.name || ''} ${exam?.name || ''} Notes` : 'Study Chapter',
+    title: chapter ? `${chapter.title} — ${effectiveSubject?.name || dynSubjectName || ''} ${exam?.name || dynExamName || ''} Notes` : 'Study Chapter',
     description: chapter
-      ? `${chapter.title} study notes for ${exam?.name || 'KAS/IAS'} exam. ${(chapter.keyPoints || []).slice(0, 2).join('. ')}`
+      ? `${chapter.title} study notes for ${exam?.name || dynExamName || 'KAS/IAS'} exam. ${(chapter.keyPoints || []).slice(0, 2).join('. ')}`
       : `Chapter study notes for KAS and IAS exam preparation.`,
   })
 
@@ -81,7 +94,7 @@ export default function ChapterView() {
   useEffect(() => {
     if (!chapter || ytFetched.current) return
     ytFetched.current = true
-    const query = `${chapter.title} ${exam?.name || 'KAS'} exam preparation`
+    const query = `${chapter.title} ${exam?.name || dynExamName || 'KAS'} exam preparation`
     api.searchYoutube(query, 2)
       .then(vids => setYtVideos(Array.isArray(vids) ? vids : []))
       .catch(() => {})
@@ -234,9 +247,9 @@ export default function ChapterView() {
         chapter_id:    chapterId,
         chapter_title: chapter.title,
         exam_id:       examId || chapter.examId || chapter.exam_id || '',
-        exam_name:     exam?.name || exam?.fullName || examId || '',
+        exam_name:     exam?.name || exam?.fullName || dynExamName || examId || '',
         subject_id:    subjectId || chapter.subjectId || chapter.subject_id || '',
-        subject_name:  effectiveSubject?.name || subjectId || '',
+        subject_name:  effectiveSubject?.name || dynSubjectName || subjectId || '',
         issue_type:    feedbackForm.issueType,
         description:   feedbackForm.description.trim(),
       })
@@ -284,7 +297,7 @@ export default function ChapterView() {
           <button onClick={() => navigate('/library')} style={{ background: 'none', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.25rem', color: '#6366f1', fontSize: '0.85rem' }}>
             <ArrowLeft size={14} /> Library
           </button>
-          <span>›</span><span>{effectiveSubject?.name}</span><span>›</span>
+          <span>›</span><span>{effectiveSubject?.name || dynSubjectName || subjectId}</span><span>›</span>
           <span style={{ color: '#1e293b', fontWeight: 500 }}>{chapter.title}</span>
         </div>
 
