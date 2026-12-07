@@ -89,8 +89,8 @@ function AppShell() {
 
             {/* Public routes — no login required */}
             <Route path="/library" element={<LibraryHome />} />
-            <Route path="/library/new-chapter/:examId/:subjectId" element={<AdminRoute><ChapterEditor /></AdminRoute>} />
-            <Route path="/library/edit-chapter/:chapterId" element={<AdminRoute><ChapterEditor /></AdminRoute>} />
+            <Route path="/library/new-chapter/:examId/:subjectId" element={<GuestGuard onSignIn={openAuth}><AdminRoute><ChapterEditor /></AdminRoute></GuestGuard>} />
+            <Route path="/library/edit-chapter/:chapterId" element={<GuestGuard onSignIn={openAuth}><AdminRoute><ChapterEditor /></AdminRoute></GuestGuard>} />
             <Route path="/library/:examId/:subjectId/:chapterId" element={<ChapterView />} />
             <Route path="/preparation" element={<PreparationHome />} />
             <Route path="/current-affairs" element={<CurrentAffairsHome />} />
