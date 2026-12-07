@@ -2,10 +2,10 @@ import { GraduationCap, BookOpen, TrendingUp, FileText, Calendar, ArrowRight, Ch
 import { useNavigate } from 'react-router-dom'
 
 const FEATURES = [
-  { icon: BookOpen,    color: '#4f46e5', bg: '#eff6ff', title: 'Study Materials',  desc: 'Organised by syllabus' },
-  { icon: TrendingUp,  color: '#059669', bg: '#ecfdf5', title: 'Current Affairs',  desc: 'Exam-focused updates' },
-  { icon: FileText,    color: '#7c3aed', bg: '#faf5ff', title: 'Personal Notes',   desc: 'Your own learning space' },
-  { icon: Calendar,    color: '#d97706', bg: '#fffbeb', title: 'Study Planner',    desc: 'Plan your preparation' },
+  { icon: BookOpen,    color: '#4f46e5', bg: '#eff6ff', title: 'Study Materials',  desc: 'Organised by syllabus',    to: '/library' },
+  { icon: TrendingUp,  color: '#059669', bg: '#ecfdf5', title: 'Current Affairs',  desc: 'Exam-focused updates',     to: '/current-affairs' },
+  { icon: FileText,    color: '#7c3aed', bg: '#faf5ff', title: 'Personal Notes',   desc: 'Your own learning space',  to: '/notes' },
+  { icon: Calendar,    color: '#d97706', bg: '#fffbeb', title: 'Study Planner',    desc: 'Plan your preparation',    to: '/planner' },
 ]
 
 const FREE_ITEMS = [
@@ -64,7 +64,7 @@ export default function LandingPage({ onSignIn }) {
       {/* ── Hero ────────────────────────────────────────────────── */}
       <section style={{ textAlign: 'center', padding: '5rem 1.5rem 4rem', background: 'linear-gradient(180deg, #fafafe 0%, white 100%)' }}>
         <div style={{ display: 'inline-block', background: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '999px', padding: '0.3rem 1rem', fontSize: '0.73rem', fontWeight: 700, color: '#0369a1', marginBottom: '1.5rem', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-          Free KAS &amp; UPSC Preparation
+          Free Competitive Exam Preparation
         </div>
 
         <h1 style={{ fontSize: 'clamp(2rem, 5vw, 3.25rem)', fontWeight: 900, color: '#0f172a', lineHeight: 1.15, marginBottom: '1.1rem', letterSpacing: '-0.02em' }}>
@@ -95,8 +95,14 @@ export default function LandingPage({ onSignIn }) {
           Everything you need to prepare
         </h2>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem' }}>
-          {FEATURES.map(({ icon: Icon, color, bg, title, desc }) => (
-            <div key={title} style={{ background: bg, borderRadius: '14px', padding: '1.5rem', textAlign: 'center' }}>
+          {FEATURES.map(({ icon: Icon, color, bg, title, desc, to }) => (
+            <div
+              key={title}
+              onClick={() => navigate(to)}
+              style={{ background: bg, borderRadius: '14px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer', transition: 'transform 0.15s, box-shadow 0.15s' }}
+              onMouseEnter={e => { e.currentTarget.style.transform = 'translateY(-3px)'; e.currentTarget.style.boxShadow = '0 8px 24px rgba(0,0,0,0.09)' }}
+              onMouseLeave={e => { e.currentTarget.style.transform = 'none'; e.currentTarget.style.boxShadow = 'none' }}
+            >
               <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', background: 'white', borderRadius: '12px', marginBottom: '0.75rem', boxShadow: '0 2px 8px rgba(0,0,0,0.07)' }}>
                 <Icon size={22} color={color} />
               </div>
