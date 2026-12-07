@@ -1,6 +1,6 @@
-import { Menu, Search, LogOut, Sparkles, FileText, BookOpen, Pencil } from 'lucide-react'
+import { Menu, Search, LogOut, Sparkles, FileText, BookOpen, Pencil, GraduationCap } from 'lucide-react'
 import { useState, useRef, useEffect, useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, NavLink } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useNotes } from '../../hooks/useNotes'
 import { useCustomChapters } from '../../hooks/useCustomChapters'
@@ -20,7 +20,7 @@ function score(title, subtitle, content, q) {
   return n
 }
 
-export default function Header({ onMenuClick }) {
+export default function Header({ onMenuClick, onSignIn }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
@@ -82,6 +82,44 @@ export default function Header({ onMenuClick }) {
   const typeColors = { note: { bg: '#ede9fe', icon: <FileText size={13} color="#6d28d9" /> }, chapter: { bg: '#e0f2fe', icon: <BookOpen size={13} color="#0369a1" /> }, custom: { bg: '#fdf4ff', icon: <Pencil size={13} color="#7c3aed" /> } }
   const typeLabel = { note: 'Note', chapter: 'Chapter', custom: 'Yours' }
 
+  // ── Guest header ──────────────────────────────────────────────────────────
+  if (!user) {
+    const guestLink = (to, label) => (
+      <NavLink
+        key={to} to={to}
+        style={({ isActive }) => ({
+          textDecoration: 'none', fontSize: '0.875rem', fontWeight: isActive ? 600 : 500,
+          color: isActive ? '#4f46e5' : '#475569', padding: '0.25rem 0',
+          borderBottom: isActive ? '2px solid #4f46e5' : '2px solid transparent',
+        })}
+      >
+        {label}
+      </NavLink>
+    )
+    return (
+      <header style={{ background: 'white', borderBottom: '1px solid #e2e8f0', height: '60px', display: 'flex', alignItems: 'center', padding: '0 1.5rem', gap: '1.5rem', flexShrink: 0, zIndex: 50 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', marginRight: '0.5rem' }} onClick={() => navigate('/')}>
+          <div style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', borderRadius: '7px', padding: '4px', display: 'flex' }}>
+            <GraduationCap size={16} color="white" />
+          </div>
+          <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#1e293b' }}>StudyHub</span>
+        </div>
+        {guestLink('/library', 'Study Library')}
+        {guestLink('/current-affairs', 'Current Affairs')}
+        {guestLink('/pyq', 'PYQ Papers')}
+        <div style={{ marginLeft: 'auto' }}>
+          <button
+            onClick={onSignIn}
+            style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: 'white', border: 'none', borderRadius: '8px', padding: '0.45rem 1.1rem', cursor: 'pointer', fontSize: '0.875rem', fontWeight: 600 }}
+          >
+            Sign in
+          </button>
+        </div>
+      </header>
+    )
+  }
+
+  // ── Logged-in header ───────────────────────────────────────────────────────
   return (
     <header style={{ background: 'white', borderBottom: '1px solid #e2e8f0', height: '64px', display: 'flex', alignItems: 'center', padding: '0 1.25rem', gap: '1rem', flexShrink: 0, zIndex: 50, position: 'relative' }}>
       <button onClick={onMenuClick} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#475569', display: 'flex', padding: '0.25rem' }}>

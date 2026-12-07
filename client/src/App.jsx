@@ -16,6 +16,7 @@ import CurrentAffairsHome from './components/CurrentAffairs/CurrentAffairsHome'
 import ArticleView from './components/CurrentAffairs/ArticleView'
 import ArticleEditor from './components/CurrentAffairs/ArticleEditor'
 import AuthModal from './components/Auth/AuthModal'
+import LandingPage from './components/Landing/LandingPage'
 import PWAInstallBanner from './components/PWA/PWAInstallBanner'
 import UpdatePrompt from './components/PWA/UpdatePrompt'
 import PYQHome from './components/PYQ/PYQHome'
@@ -42,6 +43,26 @@ function AdminRoute({ children }) {
   return children
 }
 
+function GuestGuard({ children, onSignIn }) {
+  const { user } = useAuth()
+  if (user) return children
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', gap: '1rem', padding: '2rem', textAlign: 'center' }}>
+      <div style={{ fontSize: '2.5rem' }}>🔒</div>
+      <h2 style={{ fontSize: '1.2rem', fontWeight: 700, color: '#1e293b', margin: 0 }}>Sign in to access this feature</h2>
+      <p style={{ color: '#64748b', fontSize: '0.875rem', maxWidth: '320px', lineHeight: 1.6, margin: 0 }}>
+        Create a free account to save notes, track your progress, and plan your preparation.
+      </p>
+      <button
+        onClick={onSignIn}
+        style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', color: 'white', border: 'none', borderRadius: '10px', padding: '0.75rem 1.75rem', cursor: 'pointer', fontWeight: 700, fontSize: '0.95rem', marginTop: '0.5rem' }}
+      >
+        Sign in / Create free account
+      </button>
+    </div>
+  )
+}
+
 function PageTracker() {
   const location = useLocation()
   useEffect(() => { trackPage(location.pathname) }, [location.pathname])
@@ -50,31 +71,40 @@ function PageTracker() {
 
 function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [authOpen, setAuthOpen] = useState(false)
   const { user } = useAuth()
 
-  if (!user) return <AuthModal />
+  const openAuth = () => setAuthOpen(true)
+  const closeAuth = () => setAuthOpen(false)
 
   return (
     <div style={{ display: 'flex', height: '100vh', overflow: 'hidden', background: '#f8fafc' }}>
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
+      {user && <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <Header onMenuClick={() => setSidebarOpen(true)} />
+        <Header onMenuClick={() => setSidebarOpen(true)} onSignIn={openAuth} />
         <main style={{ flex: 1, overflowY: 'auto' }}>
           <Routes>
-            <Route path="/" element={<Dashboard />} />
+            {/* Root: landing for guests, dashboard for users */}
+            <Route path="/" element={user ? <Dashboard /> : <LandingPage onSignIn={openAuth} />} />
+
+            {/* Public routes — no login required */}
             <Route path="/library" element={<LibraryHome />} />
-            <Route path="/library/new-chapter/:examId/:subjectId" element={<ChapterEditor />} />
-            <Route path="/library/edit-chapter/:chapterId" element={<ChapterEditor />} />
+            <Route path="/library/new-chapter/:examId/:subjectId" element={<AdminRoute><ChapterEditor /></AdminRoute>} />
+            <Route path="/library/edit-chapter/:chapterId" element={<AdminRoute><ChapterEditor /></AdminRoute>} />
             <Route path="/library/:examId/:subjectId/:chapterId" element={<ChapterView />} />
-            <Route path="/notes" element={<NotesHome />} />
-            <Route path="/notes/:noteId" element={<NoteEditor />} />
-            <Route path="/news" element={<NewsHome />} />
-            <Route path="/planner" element={<PlannerHome />} />
             <Route path="/preparation" element={<PreparationHome />} />
-            <Route path="/bookmarks" element={<BookmarksHome />} />
             <Route path="/current-affairs" element={<CurrentAffairsHome />} />
             <Route path="/current-affairs/:articleId" element={<ArticleView />} />
+            <Route path="/news" element={<NewsHome />} />
             <Route path="/pyq" element={<PYQHome />} />
+
+            {/* Protected routes — require sign-in */}
+            <Route path="/notes" element={<GuestGuard onSignIn={openAuth}><NotesHome /></GuestGuard>} />
+            <Route path="/notes/:noteId" element={<GuestGuard onSignIn={openAuth}><NoteEditor /></GuestGuard>} />
+            <Route path="/planner" element={<GuestGuard onSignIn={openAuth}><PlannerHome /></GuestGuard>} />
+            <Route path="/bookmarks" element={<GuestGuard onSignIn={openAuth}><BookmarksHome /></GuestGuard>} />
+
+            {/* Admin routes */}
             <Route path="/admin" element={<AdminRoute><AdminPanel /></AdminRoute>} />
             <Route path="/admin/current-affairs/new" element={<AdminRoute><ArticleEditor /></AdminRoute>} />
             <Route path="/admin/current-affairs/:articleId" element={<AdminRoute><ArticleEditor /></AdminRoute>} />
@@ -84,6 +114,7 @@ function AppShell() {
         </main>
         <Footer />
       </div>
+      {authOpen && <AuthModal onClose={closeAuth} />}
     </div>
   )
 }

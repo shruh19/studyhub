@@ -1,8 +1,8 @@
-import { GraduationCap, User, Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react'
+import { GraduationCap, User, Mail, Lock, ArrowRight, Eye, EyeOff, X } from 'lucide-react'
 import { useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
 
-export default function AuthModal() {
+export default function AuthModal({ onClose }) {
   const { login } = useAuth()
   const [name,     setName]     = useState('')
   const [email,    setEmail]    = useState(() => localStorage.getItem('studyhub_last_email') || '')
@@ -34,11 +34,21 @@ export default function AuthModal() {
   return (
     <div style={{
       position: 'fixed', inset: 0,
-      background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      background: 'rgba(15,23,42,0.6)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
       zIndex: 1000, padding: '1rem',
     }}>
-      <div style={{ background: 'white', borderRadius: '20px', padding: '2.5rem 2rem', width: '100%', maxWidth: '400px', boxShadow: '0 25px 80px rgba(0,0,0,0.3)', textAlign: 'center' }}>
+      <div style={{ background: 'white', borderRadius: '20px', padding: '2.5rem 2rem', width: '100%', maxWidth: '400px', boxShadow: '0 25px 80px rgba(0,0,0,0.3)', textAlign: 'center', position: 'relative' }}>
+        {onClose && (
+          <button
+            onClick={onClose}
+            style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', display: 'flex', padding: '4px', borderRadius: '6px' }}
+            onMouseEnter={e => e.currentTarget.style.background = '#f1f5f9'}
+            onMouseLeave={e => e.currentTarget.style.background = 'none'}
+          >
+            <X size={18} />
+          </button>
+        )}
         <div style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '64px', height: '64px', background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', borderRadius: '16px', marginBottom: '1.25rem' }}>
           <GraduationCap size={32} color="white" />
         </div>
