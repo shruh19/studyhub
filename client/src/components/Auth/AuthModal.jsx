@@ -20,7 +20,8 @@ export default function AuthModal({ onClose }) {
     setLoading(true)
     setError('')
     const result = await login(name.trim(), email.trim().toLowerCase(), password)
-    if (result?.error) setError(result.error)
+    if (result?.error) { setError(result.error); setLoading(false); return }
+    if (onClose) onClose()
     setLoading(false)
   }
 
